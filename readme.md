@@ -1,4 +1,4 @@
-# Mako Zero
+# Quetzal Zero
 
 **Launcher that gets out of the way.**
 

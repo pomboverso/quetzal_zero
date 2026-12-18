@@ -1,7 +1,7 @@
 apply plugin: 'com.android.application'
 
 def current_year = 2026
-def app_name = "mako"
+def app_name = "quetzal"
 
 android {
     namespace "com.rama.${app_name}_zero"
@@ -11,7 +11,7 @@ android {
         applicationId "com.rama.${app_name}_zero"
         minSdk 21
         targetSdk 37
-        versionCode 9
+        versionCode 1
         versionName "${current_year}.${versionCode}"
 
         resConfigs "en"

@@ -1,0 +1,31 @@
+package com.rama.quetzal_zero.helpers;
+
+import android.view.HapticFeedbackConstants;
+import android.view.View;
+
+public final class Haptics {
+    private Haptics() {
+    }
+
+    public static void tap(View view) {
+        if (view != null) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+    }
+
+    public static void longPress(View view) {
+        if (view != null) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+    }
+
+    public static View.OnClickListener onClick(View.OnClickListener listener) {
+        return v -> {
+            tap(v);
+            listener.onClick(v);
+        };
+    }
+
+    public static View.OnLongClickListener onLongClick(View.OnLongClickListener listener) {
+        return v -> {
+            longPress(v);
+            return listener.onLongClick(v);
+        };
+    }
+}

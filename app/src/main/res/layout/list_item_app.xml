@@ -4,13 +4,6 @@
     android:background="@android:color/transparent"
     android:gravity="center_vertical">
 
-    <ImageView
-        android:id="@+id/selection_check"
-        style="@style/Icon32"
-        android:paddingRight="8sp"
-        android:src="@drawable/px_check"
-        android:visibility="gone" />
-
     <TextView
         android:id="@+id/app_label"
         android:layout_width="wrap_content"
@@ -19,7 +12,7 @@
         android:paddingTop="@dimen/space_between_elements"
         android:paddingBottom="@dimen/space_between_elements"
         android:textColor="@color/text"
-        android:textSize="32sp" />
+        android:textSize="@dimen/text" />
 
     <LinearLayout
         android:id="@+id/empty_space"
@@ -62,8 +55,6 @@
                 android:textColor="@color/disabled"
                 android:textSize="@dimen/small" />
         </LinearLayout>
-
-        <View style="@style/SeparatorListHorizontalSmall" />
 
         <TextView
             android:id="@+id/app_size"

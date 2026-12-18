@@ -3,137 +3,158 @@
     android:id="@+id/root"
     style="@style/VerticalList"
     android:layout_height="match_parent"
-    android:background="@color/base"
     android:paddingLeft="16dp"
     android:paddingTop="16dp"
     android:paddingRight="16dp"
     android:paddingBottom="16dp">
 
     <LinearLayout
-        android:id="@+id/home_header"
-        style="@style/VerticalList">
-
-        <LinearLayout
-            style="@style/HorizontalList"
-            android:gravity="start">
-
-            <TextView
-                android:id="@+id/time"
-                style="@style/H1"
-                android:layout_weight="1" />
-
-            <FrameLayout
-                android:id="@+id/lock_area"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:padding="12sp"
-                android:visibility="gone">
-
-                <ImageView
-                    android:id="@+id/lock_icon"
-                    style="@style/Icon24"
-                    android:src="@drawable/px_lock" />
-            </FrameLayout>
-        </LinearLayout>
-
-        <TextView
-            android:id="@+id/date"
-            style="@style/BlockFlow"
-            android:textColor="@color/text"
-            android:textSize="14sp" />
-
-        <TextView
-            android:id="@+id/battery"
-            style="@style/BlockFlow"
-            android:textColor="@color/text"
-            android:textSize="14sp" />
-
-    </LinearLayout>
-
-    <ListView
-        android:id="@+id/app_list"
+        android:id="@+id/screen"
+        style="@style/VerticalList"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:background="@android:color/transparent"
-        android:cacheColorHint="@android:color/transparent"
-        android:divider="@null"
-        android:dividerHeight="0dp"
-        android:fadingEdge="none"
-        android:overScrollMode="never"
-        android:scrollbars="none" />
+        android:padding="@dimen/space_between_elements">
 
-    <LinearLayout
-        android:id="@+id/menu_bar"
-        style="@style/HorizontalList_BG2"
-        android:padding="4sp"
-        android:visibility="gone">
-
-        <FrameLayout
-            android:id="@+id/multi_select_cancel_button"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:padding="12sp">
-
-            <ImageView
-                style="@style/Icon24"
-                android:src="@drawable/px_arrow_left" />
-        </FrameLayout>
-
-        <TextView
-            android:id="@+id/selected_count"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
+        <!-- Home view: clock, date, battery. -->
+        <LinearLayout
+            android:id="@+id/home_view"
+            style="@style/VerticalList"
+            android:layout_height="0dp"
             android:layout_weight="1"
-            android:textColor="@color/text"
-            android:textSize="18sp" />
+            android:gravity="center">
 
-        <FrameLayout
-            android:id="@+id/rename_btn"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:padding="12sp">
+            <LinearLayout
+                style="@style/HorizontalList"
+                android:gravity="center">
 
-            <ImageView
-                style="@style/Icon24"
-                android:src="@drawable/px_edit" />
-        </FrameLayout>
+                <TextView
+                    android:id="@+id/time"
+                    style="@style/H1"
+                    android:layout_width="wrap_content" />
 
-        <FrameLayout
-            android:id="@+id/remove_btn"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:padding="12sp"
+                <FrameLayout
+                    android:id="@+id/lock_area"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:padding="12sp"
+                    android:visibility="gone">
+
+                    <ImageView
+                        android:id="@+id/lock_icon"
+                        style="@style/Icon24"
+                        android:src="@drawable/px_lock" />
+                </FrameLayout>
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/date"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/battery"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/apps_view"
+            style="@style/VerticalList"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:padding="@dimen/space_between_elements"
             android:visibility="gone">
 
-            <ImageView
-                style="@style/Icon24"
-                android:src="@drawable/px_times" />
-        </FrameLayout>
+            <TextView
+                android:id="@+id/query_view"
+                style="@style/Text"
+                android:ellipsize="start"
+                android:layout_marginBottom="@dimen/space_between_elements"
+                android:padding="@dimen/space_between_elements"
+                android:singleLine="true"
+                android:visibility="gone" />
 
-        <FrameLayout
-            android:id="@+id/move_to_group_button"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:padding="12sp">
+            <ListView
+                android:id="@+id/app_list"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:background="@android:color/transparent"
+                android:cacheColorHint="@android:color/transparent"
+                android:divider="@null"
+                android:dividerHeight="0dp"
+                android:fadingEdge="none"
+                android:overScrollMode="never"
+                android:scrollbars="none" />
 
-            <ImageView
-                style="@style/Icon24"
-                android:src="@drawable/px_folder_enter" />
-        </FrameLayout>
+            <TextView
+                android:id="@+id/empty_text"
+                style="@style/Text_Center"
+                android:padding="@dimen/space_between_elements"
+                android:text="@string/label_no_matches"
+                android:visibility="gone" />
+        </LinearLayout>
 
-        <FrameLayout
-            android:id="@+id/app_settings"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:padding="12sp">
+        <!-- Rename view: title + bordered input, typed with the keypad. -->
+        <LinearLayout
+            android:id="@+id/rename_view"
+            style="@style/VerticalList"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:padding="@dimen/space_between_elements"
+            android:visibility="gone">
 
-            <ImageView
-                android:id="@+id/app_settings_icon"
-                style="@style/Icon24"
-                android:src="@drawable/px_cog" />
-        </FrameLayout>
+            <TextView
+                android:id="@+id/rename_title"
+                style="@style/H2"
+                android:text="@string/header_rename_app" />
 
+            <View style="@style/SeparatorListVertical" />
+
+            <TextView
+                android:id="@+id/rename_input"
+                style="@style/Text"
+                android:ellipsize="start"
+                android:padding="@dimen/space_between_elements"
+                android:singleLine="true" />
+        </LinearLayout>
+
+        <!-- Soft key labels: option_a (left), option_c (middle, only in some views), option_b (right). -->
+        <LinearLayout style="@style/HorizontalList">
+
+            <TextView
+                android:id="@+id/soft_left"
+                style="@style/Text"
+                android:layout_width="wrap_content"
+                android:padding="@dimen/space_between_elements"
+                android:text="@string/softkey_apps" />
+
+            <TextView
+                android:id="@+id/soft_center"
+                style="@style/Text"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:padding="@dimen/space_between_elements"
+                android:text="@string/softkey_reset"
+                android:visibility="invisible" />
+
+            <TextView
+                android:id="@+id/soft_right"
+                style="@style/Text"
+                android:layout_width="wrap_content"
+                android:padding="@dimen/space_between_elements"
+                android:text="@string/softkey_settings" />
+        </LinearLayout>
     </LinearLayout>
+
+    <View style="@style/SeparatorListVertical" />
+
+    <com.rama.quetzal_zero.widgets.Keyboard
+        android:id="@+id/keyboard"
+        style="@style/VerticalList" />
 
 </LinearLayout>

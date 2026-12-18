@@ -96,7 +96,7 @@
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Mako">
+        android:theme="@style/Theme.Quetzal">
 
         <activity
             android:name=".activities.About"

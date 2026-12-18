@@ -31,7 +31,7 @@
 
         <LinearLayout style="@style/VerticalList">
 
-            <com.rama.mako_zero.widgets.WdCollapsibleSection
+            <com.rama.quetzal_zero.widgets.WdCollapsibleSection
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:defaultExpanded="true"
@@ -59,64 +59,41 @@
 
                 <View style="@style/SeparatorListVertical" />
 
-                <com.rama.mako_zero.widgets.WdCheckbox
+                <com.rama.quetzal_zero.widgets.WdCheckbox
                     android:id="@+id/prevent_home_screen_rotation"
                     style="@style/Checkbox"
                     android:text="@string/label_prevent_screen_rotation" />
 
                 <View style="@style/SeparatorListVertical" />
 
-                <com.rama.mako_zero.widgets.WdTextbox
+                <com.rama.quetzal_zero.widgets.WdTextbox
                     android:id="@+id/zoom"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     app:inputKind="number"
                     app:label="@string/label_app_zoom"
                     app:maxChars="3" />
-            </com.rama.mako_zero.widgets.WdCollapsibleSection>
+            </com.rama.quetzal_zero.widgets.WdCollapsibleSection>
 
             <View style="@style/SeparatorListVertical" />
 
-            <com.rama.mako_zero.widgets.WdCollapsibleSection
+            <com.rama.quetzal_zero.widgets.WdCollapsibleSection
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:defaultExpanded="true"
-                app:header="@string/header_groups"
-                app:key="settings:section:groups">
+                app:header="@string/header_device_theme"
+                app:key="settings:section:device_theme">
 
-                <com.rama.mako_zero.widgets.WdCheckbox
-                    android:id="@+id/collapse_groups_on_home"
-                    style="@style/Checkbox"
-                    android:text="@string/label_collapse_groups" />
-
-                <View style="@style/SeparatorListVertical" />
-
-                <com.rama.mako_zero.widgets.WdCheckbox
-                    android:id="@+id/only_one_group_open"
-                    style="@style/Checkbox"
-                    android:text="@string/label_auto_collapse" />
-
-                <View style="@style/Separator" />
-
-                <LinearLayout
-                    android:id="@+id/groups_container"
-                    style="@style/VerticalList_BG2"
-                    android:focusableInTouchMode="true" />
-
-                <View style="@style/SeparatorListVertical" />
-
-                <Button
-                    android:id="@+id/add_group_button"
-                    style="@style/BTN"
-                    android:text="@string/btn_add_group" />
-
-            </com.rama.mako_zero.widgets.WdCollapsibleSection>
+                <com.rama.quetzal_zero.widgets.WdRadioGroup
+                    android:id="@+id/device_theme_group"
+                    style="@style/VerticalList_BG2" />
+            </com.rama.quetzal_zero.widgets.WdCollapsibleSection>
 
             <View
                 android:id="@+id/themes_separator"
                 style="@style/SeparatorListVertical" />
 
-            <com.rama.mako_zero.widgets.WdCollapsibleSection
+            <com.rama.quetzal_zero.widgets.WdCollapsibleSection
                 android:id="@+id/themes_section"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -124,16 +101,16 @@
                 app:header="@string/header_theme"
                 app:key="settings:section:appearance">
 
-                <com.rama.mako_zero.widgets.WdRadioGroup
+                <com.rama.quetzal_zero.widgets.WdRadioGroup
                     android:id="@+id/theme_group"
                     style="@style/VerticalList_BG2" />
-            </com.rama.mako_zero.widgets.WdCollapsibleSection>
+            </com.rama.quetzal_zero.widgets.WdCollapsibleSection>
 
             <View
                 android:id="@+id/accent_separator"
                 style="@style/SeparatorListVertical" />
 
-            <com.rama.mako_zero.widgets.WdCollapsibleSection
+            <com.rama.quetzal_zero.widgets.WdCollapsibleSection
                 android:id="@+id/accent_section"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -141,39 +118,39 @@
                 app:header="@string/header_accent"
                 app:key="settings:section:accent">
 
-                <com.rama.mako_zero.widgets.WdRadioGroup
+                <com.rama.quetzal_zero.widgets.WdRadioGroup
                     android:id="@+id/accent_group"
                     style="@style/VerticalList_BG2" />
-            </com.rama.mako_zero.widgets.WdCollapsibleSection>
+            </com.rama.quetzal_zero.widgets.WdCollapsibleSection>
 
             <View style="@style/SeparatorListVertical" />
 
-            <com.rama.mako_zero.widgets.WdCollapsibleSection
+            <com.rama.quetzal_zero.widgets.WdCollapsibleSection
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:defaultExpanded="true"
                 app:header="@string/header_applications"
                 app:key="settings:section:apps">
 
-                <com.rama.mako_zero.widgets.WdCheckbox
+                <com.rama.quetzal_zero.widgets.WdCheckbox
                     android:id="@+id/show_api_indicators"
                     style="@style/Checkbox"
                     android:text="@string/label_show_api_levels" />
 
                 <View style="@style/SeparatorListVertical" />
 
-                <com.rama.mako_zero.widgets.WdCheckbox
+                <com.rama.quetzal_zero.widgets.WdCheckbox
                     android:id="@+id/show_app_size"
                     style="@style/Checkbox"
                     android:text="@string/label_show_apps_size" />
 
                 <View style="@style/SeparatorListVertical" />
 
-                <com.rama.mako_zero.widgets.WdCheckbox
+                <com.rama.quetzal_zero.widgets.WdCheckbox
                     android:id="@+id/show_profile_indicator"
                     style="@style/Checkbox"
                     android:text="@string/label_show_profile" />
-            </com.rama.mako_zero.widgets.WdCollapsibleSection>
+            </com.rama.quetzal_zero.widgets.WdCollapsibleSection>
         </LinearLayout>
     </ScrollView>
 
