@@ -11,15 +11,33 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 
-import com.rama.quetzal_zero.objects.Themes;
-
 public final class SystemBars {
     private SystemBars() {
     }
 
+    /**
+     * Hides (or shows again) the status and navigation bars. Hidden bars come back for a moment
+     * when the user swipes from the screen edge (the status icons live on the LCD instead).
+     */
     @SuppressWarnings("deprecation")
-    public static void apply(Activity activity, Themes.Palette palette) {
-        apply(activity, palette.base);
+    public static void setHidden(Activity activity, boolean hidden) {
+        Window window = activity.getWindow();
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController controller = window.getInsetsController();
+            if (controller == null) return;
+            if (hidden) {
+                controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                controller.hide(WindowInsets.Type.systemBars());
+            } else {
+                controller.show(WindowInsets.Type.systemBars());
+            }
+            return;
+        }
+        View decor = window.getDecorView();
+        int hide = View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION;
+        if (Build.VERSION.SDK_INT >= 19) hide |= View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY;
+        int flags = decor.getSystemUiVisibility();
+        decor.setSystemUiVisibility(hidden ? flags | hide : flags & ~hide);
     }
 
     @SuppressWarnings("deprecation")

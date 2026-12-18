@@ -14,6 +14,7 @@ public class ClockManager {
     private static final long MINUTE_MS = 60000;
     private final TextView timeView;
     private final TextView dateView;
+    private TextView compactTimeView;
     private final Handler handler = new Handler();
     private Locale locale;
     private SimpleDateFormat timeFormat;
@@ -29,6 +30,11 @@ public class ClockManager {
     public ClockManager(TextView timeView, TextView dateView) {
         this.timeView = timeView;
         this.dateView = dateView;
+    }
+
+    /** Optional second view that shows just HH:mm (the status strip). */
+    public void setCompactTimeView(TextView compactTimeView) {
+        this.compactTimeView = compactTimeView;
     }
 
     public void start() {
@@ -54,6 +60,7 @@ public class ClockManager {
         dateFormat.setTimeZone(zone);
         Date now = calendar.getTime();
         timeView.setText(timeFormat.format(now));
+        if (compactTimeView != null) compactTimeView.setText(timeFormat.format(now));
         String weekday = weekdays[calendar.get(Calendar.DAY_OF_WEEK)];
         String date = dateFormat.format(now);
         int dayOfYear = calendar.get(Calendar.DAY_OF_YEAR);

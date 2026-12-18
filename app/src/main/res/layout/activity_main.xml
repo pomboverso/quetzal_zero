@@ -16,6 +16,37 @@
         android:layout_weight="1"
         android:padding="@dimen/space_between_elements">
 
+        <!-- Status strip: what the system bar used to show (so the system bar can be hidden). -->
+        <LinearLayout
+            android:id="@+id/status_strip"
+            style="@style/HorizontalList"
+            android:paddingBottom="@dimen/space_between_elements_small">
+
+            <TextView
+                android:id="@+id/status_icons"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:textSize="@dimen/small" />
+
+            <TextView
+                android:id="@+id/status_battery"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingRight="@dimen/space_between_elements"
+                android:singleLine="true"
+                android:textSize="@dimen/small" />
+
+            <TextView
+                android:id="@+id/status_time"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:singleLine="true"
+                android:textSize="@dimen/small" />
+        </LinearLayout>
+
         <!-- Home view: clock, date, battery. -->
         <LinearLayout
             android:id="@+id/home_view"
@@ -96,6 +127,64 @@
                 android:padding="@dimen/space_between_elements"
                 android:text="@string/label_no_matches"
                 android:visibility="gone" />
+        </LinearLayout>
+
+        <!-- Options view (long press on an app): title = app name, then the actions. -->
+        <LinearLayout
+            android:id="@+id/options_view"
+            style="@style/VerticalList"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:padding="@dimen/space_between_elements"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/options_title"
+                style="@style/H2"
+                android:ellipsize="end"
+                android:singleLine="true" />
+
+            <View style="@style/SeparatorListVertical" />
+
+            <TextView
+                android:id="@+id/option_rename"
+                style="@style/Text"
+                android:padding="@dimen/space_between_elements"
+                android:text="@string/option_rename_app" />
+
+            <TextView
+                android:id="@+id/option_app_settings"
+                style="@style/Text"
+                android:padding="@dimen/space_between_elements"
+                android:text="@string/option_open_app_settings" />
+        </LinearLayout>
+
+        <!-- Menu view: Settings and About (title + list), navigated with the pad. -->
+        <LinearLayout
+            android:id="@+id/menu_view"
+            style="@style/VerticalList"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/menu_title"
+                style="@style/H2"
+                android:padding="@dimen/space_between_elements"
+                android:singleLine="true" />
+
+            <ListView
+                android:id="@+id/menu_list"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:background="@android:color/transparent"
+                android:cacheColorHint="@android:color/transparent"
+                android:divider="@null"
+                android:dividerHeight="0dp"
+                android:fadingEdge="none"
+                android:overScrollMode="never"
+                android:scrollbars="none" />
         </LinearLayout>
 
         <!-- Rename view: title + bordered input, typed with the keypad. -->

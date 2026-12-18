@@ -36,7 +36,9 @@ public final class DeviceThemeManager {
 
         root.findViewById(R.id.screen).setBackgroundColor(p.screen);
 
-        int[] inkTexts = {R.id.time, R.id.date, R.id.battery, R.id.soft_left, R.id.soft_center, R.id.soft_right, R.id.empty_text, R.id.rename_title};
+        int[] inkTexts = {R.id.time, R.id.date, R.id.battery, R.id.soft_left, R.id.soft_center, R.id.soft_right, R.id.empty_text, R.id.rename_title,
+                R.id.options_title, R.id.option_rename, R.id.option_app_settings,
+                R.id.status_icons, R.id.status_battery, R.id.status_time, R.id.menu_title};
         for (int id : inkTexts) ((TextView) root.findViewById(id)).setTextColor(p.ink);
 
         ((ImageView) root.findViewById(R.id.lock_icon)).setColorFilter(p.ink, PorterDuff.Mode.SRC_IN);

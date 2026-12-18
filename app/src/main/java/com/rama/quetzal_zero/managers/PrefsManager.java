@@ -5,8 +5,6 @@ import android.content.SharedPreferences;
 import android.text.TextUtils;
 
 import com.rama.quetzal_zero.objects.DeviceThemes;
-import com.rama.quetzal_zero.objects.PrefTheme;
-import com.rama.quetzal_zero.objects.Themes;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -15,13 +13,8 @@ import java.util.List;
 public class PrefsManager {
     public static final String PREVENT_ROTATION = "settings:prevent_rotation";
     private static final String PREFS_NAME = "quetzal_zero";
-    private static final String KEY_FLAVOR = "settings:flavor";
-    private static final String KEY_ACCENT = "settings:accent";
     private static final String KEY_DEVICE_THEME = "settings:device_theme";
-    private static final String KEY_ACCENT_ROLLED = "settings:accent_rolled";
-    private static final String KEY_LEGACY_THEME = "settings:theme";
-    private static final String KEY_LEGACY_THEME_ROLLED = "settings:theme_rolled_id";
-    private static final String LEGACY_MOCHA_PREFIX = "catppuccin_mocha_";
+    private static final String KEY_HIDE_SYSTEM_BAR = "settings:hide_system_bar";
     private static final String KEY_SHOW_API_INDICATORS = "apps:show_api_indicators";
     private static final String APPS_SHOW_SIZE = "apps:show_size";
     private static final String KEY_PROFILE_INDICATOR = "apps:profile_indicator";
@@ -31,39 +24,6 @@ public class PrefsManager {
 
     private PrefsManager(Context context) {
         prefs = context.getApplicationContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        migrateLegacyTheme();
-    }
-
-    private static String[] parseLegacyTheme(String id) {
-        if (id == null) return null;
-        if (id.startsWith(LEGACY_MOCHA_PREFIX)) {
-            String accent = id.substring(LEGACY_MOCHA_PREFIX.length());
-            if (PrefTheme.ACCENT_RANDOM.equals(accent) || Themes.isAccent(accent)) {
-                return new String[]{"mocha", accent};
-            }
-            return null;
-        }
-        if ("catppuccin_latte".equals(id)) return new String[]{"latte", "blue"};
-        if (Themes.isFlavor(id) && !Themes.hasAccents(id))
-            return new String[]{id, PrefTheme.DEFAULT_ACCENT};
-        return null;
-    }
-
-    private void migrateLegacyTheme() {
-        if (!prefs.contains(KEY_LEGACY_THEME) && !prefs.contains(KEY_LEGACY_THEME_ROLLED)) return;
-        SharedPreferences.Editor editor = prefs.edit();
-        if (!prefs.contains(KEY_FLAVOR)) {
-            String[] legacy = parseLegacyTheme(prefs.getString(KEY_LEGACY_THEME, null));
-            if (legacy != null) {
-                editor.putString(KEY_FLAVOR, legacy[0]);
-                editor.putString(KEY_ACCENT, legacy[1]);
-            }
-        }
-        String[] rolled = parseLegacyTheme(prefs.getString(KEY_LEGACY_THEME_ROLLED, null));
-        if (rolled != null && Themes.isAccent(rolled[1]) && !prefs.contains(KEY_ACCENT_ROLLED)) {
-            editor.putString(KEY_ACCENT_ROLLED, rolled[1]);
-        }
-        editor.remove(KEY_LEGACY_THEME).remove(KEY_LEGACY_THEME_ROLLED).apply();
     }
 
     public static synchronized PrefsManager getInstance(Context context) {
@@ -166,24 +126,6 @@ public class PrefsManager {
                 .apply();
     }
 
-    public String getFlavor() {
-        String id = prefs.getString(KEY_FLAVOR, PrefTheme.DEFAULT_FLAVOR);
-        return Themes.isFlavor(id) ? id : PrefTheme.DEFAULT_FLAVOR;
-    }
-
-    public void setFlavor(String flavorId) {
-        put(KEY_FLAVOR, flavorId);
-    }
-
-    public String getAccent() {
-        String id = prefs.getString(KEY_ACCENT, PrefTheme.DEFAULT_ACCENT);
-        return Themes.isAccent(id) || PrefTheme.ACCENT_RANDOM.equals(id) ? id : PrefTheme.DEFAULT_ACCENT;
-    }
-
-    public void setAccent(String accentId) {
-        put(KEY_ACCENT, accentId);
-    }
-
     public String getDeviceTheme() {
         String id = prefs.getString(KEY_DEVICE_THEME, DeviceThemes.DEFAULT_ID);
         return DeviceThemes.isValid(id) ? id : DeviceThemes.DEFAULT_ID;
@@ -193,13 +135,12 @@ public class PrefsManager {
         put(KEY_DEVICE_THEME, id);
     }
 
-    public String getRolledAccent() {
-        String id = prefs.getString(KEY_ACCENT_ROLLED, Themes.DEFAULT_ACCENT_COLOR);
-        return Themes.isAccent(id) ? id : Themes.DEFAULT_ACCENT_COLOR;
+    public boolean isSystemBarHidden() {
+        return getBoolean(KEY_HIDE_SYSTEM_BAR, false);
     }
 
-    public void setRolledAccent(String accentId) {
-        put(KEY_ACCENT_ROLLED, accentId);
+    public void setSystemBarHidden(boolean value) {
+        setBoolean(KEY_HIDE_SYSTEM_BAR, value);
     }
 
     public boolean hasApiIndicatorsVisible() {

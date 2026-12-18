@@ -1,13 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="text">#CDD6F4</color>
-    <color name="base">#1E1E2E</color>
-    <color name="surface_0">#45475A</color>
-    <color name="surface_1">#585B71</color>
-    <color name="disabled">#585B70</color>
-    <color name="border">#585B72</color>
-    <color name="accent">#CBA6F7</color>
-    <color name="success">#A6E3A2</color>
-    <color name="warning">#FFD701</color>
-    <color name="error">#F38BA9</color>
+    <!-- Only used before the device theme is applied (window background at startup). -->
+    <color name="device_body">#1E1E2E</color>
 </resources>

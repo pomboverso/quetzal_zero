@@ -99,19 +99,11 @@
         android:theme="@style/Theme.Quetzal">
 
         <activity
-            android:name=".activities.About"
-            android:exported="false" />
-
-        <activity
-            android:name=".activities.Settings"
-            android:exported="false" />
-
-        <activity
             android:name=".activities.Main"
             android:excludeFromRecents="true"
             android:exported="true"
             android:launchMode="singleTask"
-            android:windowSoftInputMode="adjustResize">
+            android:windowSoftInputMode="stateAlwaysHidden|adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 

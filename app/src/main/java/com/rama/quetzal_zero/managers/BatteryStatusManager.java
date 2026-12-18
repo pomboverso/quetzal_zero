@@ -10,6 +10,7 @@ public class BatteryStatusManager {
     private static final int NO_TEMPERATURE = Integer.MIN_VALUE;
     private final Context context;
     private final TextView view;
+    private TextView compactView;
     private boolean registered = false;
     private final BroadcastReceiver receiver = new BroadcastReceiver() {
         @Override
@@ -23,6 +24,11 @@ public class BatteryStatusManager {
         this.view = view;
     }
 
+    /** Optional short readout ("85%", "85%+" while plugged in) for the status strip. */
+    public void setCompactView(TextView compactView) {
+        this.compactView = compactView;
+    }
+
     private void update(Intent intent) {
         if (intent == null) return;
         int level = intent.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1);
@@ -31,6 +37,10 @@ public class BatteryStatusManager {
         int levelPct = Math.round(level * 100f / scale);
         int tempTenthsC = intent.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, NO_TEMPERATURE);
         view.setText(format(levelPct, tempTenthsC));
+        if (compactView != null) {
+            boolean plugged = intent.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0) != 0;
+            compactView.setText(levelPct + "%" + (plugged ? "+" : ""));
+        }
     }
 
     static String format(int levelPct, int tempTenthsC) {

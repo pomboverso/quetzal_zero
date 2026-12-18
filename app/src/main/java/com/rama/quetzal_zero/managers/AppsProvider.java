@@ -186,10 +186,14 @@ public class AppsProvider {
             if (otherProfile && hideProfileGhosts) continue;
             String[] meta = prefs.getTrackedMeta(key);
             if (meta == null) continue;
+            int level = otherProfile ? AppEntry.LEVEL_UNINSTALLED : ghostLevelFor(meta[0]);
+            // Uninstalled apps are not listed at all (the tracked record is kept, so a reinstall
+            // gets its custom name back).
+            if (level == AppEntry.LEVEL_UNINSTALLED) continue;
             AppEntry ghost = new AppEntry(meta[0], meta[1], meta[2], null,
                     otherProfile ? Boolean.TRUE : null, key, meta[3].isEmpty() ? null : meta[3]);
             ghost.unavailable = true;
-            ghost.ghostLevel = otherProfile ? AppEntry.LEVEL_UNINSTALLED : ghostLevelFor(meta[0]);
+            ghost.ghostLevel = level;
             apps.add(ghost);
         }
         sort(apps);

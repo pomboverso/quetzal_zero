@@ -9,6 +9,7 @@ import android.content.res.Configuration;
 import android.database.DataSetObserver;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.widget.ImageView;
@@ -16,9 +17,16 @@ import android.widget.ListView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
+
 import com.rama.quetzal_zero.R;
 import com.rama.quetzal_zero.adapters.AppListAdapter;
+import com.rama.quetzal_zero.adapters.MenuAdapter;
+import com.rama.quetzal_zero.helpers.AppSettings;
 import com.rama.quetzal_zero.helpers.Haptics;
+import com.rama.quetzal_zero.helpers.SettingsMenus;
+import com.rama.quetzal_zero.objects.DeviceThemes;
 import com.rama.quetzal_zero.helpers.SystemBars;
 import com.rama.quetzal_zero.managers.AppLabelManager;
 import com.rama.quetzal_zero.managers.AppsProvider;
@@ -27,7 +35,8 @@ import com.rama.quetzal_zero.managers.ClockManager;
 import com.rama.quetzal_zero.managers.DeviceThemeManager;
 import com.rama.quetzal_zero.managers.FontManager;
 import com.rama.quetzal_zero.managers.PrefsManager;
-import com.rama.quetzal_zero.managers.ThemeManager;
+import com.rama.quetzal_zero.managers.StatusIcons;
+import com.rama.quetzal_zero.managers.ZoomManager;
 import com.rama.quetzal_zero.widgets.Keyboard;
 
 public class Main extends BaseActivity implements AppListAdapter.Listener, Keyboard.Listener {
@@ -48,11 +57,15 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
             updateLockButton();
         }
     };
-    private enum Mode {HOME, APPS, RENAME}
+    private enum Mode {HOME, APPS, OPTIONS, RENAME, MENU}
 
     private Mode mode = Mode.HOME;
     private View homeView;
     private View appsView;
+    private View optionsView;
+    private TextView optionRename;
+    private TextView optionAppSettings;
+    private TextView optionsTitle;
     private View renameView;
     private TextView queryView;
     private TextView emptyText;
@@ -61,6 +74,17 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
     private TextView softCenter;
     private TextView softRight;
     private ListView appList;
+    private StatusIcons statusIcons;
+    private View menuView;
+    private TextView menuTitle;
+    private ListView menuList;
+    private MenuAdapter menuAdapter;
+    private final Deque<SettingsMenus.Menu> menuStack = new ArrayDeque<>();
+    private final Deque<Integer> menuIndexStack = new ArrayDeque<>();
+    /** App whose options (rename / app settings) are shown in {@link Mode#OPTIONS}. */
+    private AppsProvider.AppEntry optionsTarget;
+    /** 0 = rename, 1 = open app settings. */
+    private int optionsIndex = 0;
     /** App being renamed while in {@link Mode#RENAME}. */
     private AppsProvider.AppEntry renameTarget;
     private final StringBuilder renameText = new StringBuilder();
@@ -75,6 +99,21 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
         homeView = findViewById(R.id.home_view);
         appsView = findViewById(R.id.apps_view);
         renameView = findViewById(R.id.rename_view);
+        menuView = findViewById(R.id.menu_view);
+        menuTitle = findViewById(R.id.menu_title);
+        menuList = findViewById(R.id.menu_list);
+        menuAdapter = new MenuAdapter(this);
+        menuAdapter.setListener(position -> {
+            menuAdapter.moveHighlight(position - menuAdapter.getHighlighted());
+            menuActivate(0);
+        });
+        menuList.setAdapter(menuAdapter);
+        optionsView = findViewById(R.id.options_view);
+        optionsTitle = findViewById(R.id.options_title);
+        optionRename = findViewById(R.id.option_rename);
+        optionAppSettings = findViewById(R.id.option_app_settings);
+        optionRename.setOnClickListener(Haptics.onClick(v -> activateOption(0)));
+        optionAppSettings.setOnClickListener(Haptics.onClick(v -> activateOption(1)));
         renameInput = findViewById(R.id.rename_input);
         softLeft = findViewById(R.id.soft_left);
         softCenter = findViewById(R.id.soft_center);
@@ -87,6 +126,9 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
         lockArea.setOnClickListener(Haptics.onClick(v -> togglePrivateSpace()));
         clockManager = new ClockManager(findViewById(R.id.time), findViewById(R.id.date));
         batteryStatusManager = new BatteryStatusManager(this, findViewById(R.id.battery));
+        batteryStatusManager.setCompactView(findViewById(R.id.status_battery));
+        clockManager.setCompactTimeView(findViewById(R.id.status_time));
+        statusIcons = new StatusIcons(this, findViewById(R.id.status_icons));
         labels = new AppLabelManager(this);
         appsProvider = new AppsProvider(this);
         adapter = new AppListAdapter(this, appsProvider, labels);
@@ -112,14 +154,23 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
     @Override
     protected void onResume() {
         super.onResume();
-        ThemeManager.rollIfRandom(this);
         clockManager.start();
         batteryStatusManager.register();
+        statusIcons.register();
         registerProfileReceiver();
         adapter.refresh();
         updateLockButton();
         // Home screen uses the phone (device) theme; Catppuccin is only for settings/about/dialogs.
         DeviceThemeManager.apply(this, findViewById(R.id.root));
+        updateOptionsHighlight();
+        SystemBars.setHidden(this, PrefsManager.getInstance(this).isSystemBarHidden());
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        // Immersive mode is dropped after dialogs / the transient swipe: put it back.
+        if (hasFocus) SystemBars.setHidden(this, PrefsManager.getInstance(this).isSystemBarHidden());
     }
 
     @Override
@@ -127,6 +178,9 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
         super.onNewIntent(intent);
         // Home button / coming back from Settings: start from the home view with a clean query.
         renameTarget = null;
+        optionsTarget = null;
+        menuStack.clear();
+        menuIndexStack.clear();
         adapter.setQuery("");
         showHome();
     }
@@ -136,6 +190,7 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
         super.onPause();
         clockManager.stop();
         batteryStatusManager.unregister();
+        statusIcons.unregister();
         unregisterProfileReceiver();
     }
 
@@ -144,6 +199,12 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
         switch (mode) {
             case RENAME:
                 closeRename();
+                break;
+            case OPTIONS:
+                closeOptions();
+                break;
+            case MENU:
+                menuBack();
                 break;
             case APPS:
                 adapter.setQuery("");
@@ -166,6 +227,53 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
         updateViews();
     }
 
+    private void showOptions(AppsProvider.AppEntry app) {
+        optionsTarget = app;
+        optionsIndex = 0;
+        optionsTitle.setText(labels.getDisplayLabel(app));
+        mode = Mode.OPTIONS;
+        updateViews();
+        updateOptionsHighlight();
+    }
+
+    private void closeOptions() {
+        optionsTarget = null;
+        showApps();
+    }
+
+    /** Highlighted option is drawn inverted, like the list highlight. */
+    private void updateOptionsHighlight() {
+        DeviceThemes.Palette p = DeviceThemeManager.current(this);
+        TextView[] rows = {optionRename, optionAppSettings};
+        for (int i = 0; i < rows.length; i++) {
+            boolean on = i == optionsIndex;
+            rows[i].setBackgroundColor(on ? p.ink : android.graphics.Color.TRANSPARENT);
+            rows[i].setTextColor(on ? p.screen : p.ink);
+        }
+    }
+
+    private void activateOption(int index) {
+        AppsProvider.AppEntry app = optionsTarget;
+        if (app == null) return;
+        optionsIndex = index;
+        updateOptionsHighlight();
+        if (index == 0) {
+            showRename(app);
+        } else {
+            closeOptions();
+            openAppDetails(app);
+        }
+    }
+
+    private void openAppDetails(AppsProvider.AppEntry app) {
+        if (appsProvider.openAppDetails(app)) return;
+        try {
+            startActivity(AppSettings.appDetails(app.packageName));
+        } catch (Exception e) {
+            Toast.makeText(this, R.string.toast_unable_open_settings, Toast.LENGTH_SHORT).show();
+        }
+    }
+
     private void showRename(AppsProvider.AppEntry app) {
         renameTarget = app;
         renameText.setLength(0);
@@ -186,10 +294,15 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
     private void updateViews() {
         homeView.setVisibility(mode == Mode.HOME ? View.VISIBLE : View.GONE);
         appsView.setVisibility(mode == Mode.APPS ? View.VISIBLE : View.GONE);
+        optionsView.setVisibility(mode == Mode.OPTIONS ? View.VISIBLE : View.GONE);
+        menuView.setVisibility(mode == Mode.MENU ? View.VISIBLE : View.GONE);
         renameView.setVisibility(mode == Mode.RENAME ? View.VISIBLE : View.GONE);
         softLeft.setText(mode == Mode.HOME ? R.string.softkey_apps : R.string.softkey_back);
         softCenter.setVisibility(mode == Mode.RENAME ? View.VISIBLE : View.INVISIBLE);
-        softRight.setText(mode == Mode.RENAME ? R.string.softkey_save : R.string.softkey_settings);
+        int right = R.string.softkey_settings;
+        if (mode == Mode.RENAME) right = R.string.softkey_save;
+        else if (mode == Mode.OPTIONS || mode == Mode.MENU) right = R.string.softkey_select;
+        softRight.setText(right);
     }
 
     private void scrollToStart() {
@@ -207,6 +320,103 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
 
     private void updateRenameInput() {
         renameInput.setText(renameText.toString() + CURSOR);
+    }
+
+    // ---- settings / about menus ----------------------------------------------------------
+
+    private final SettingsMenus.Host menuHost = new SettingsMenus.Host() {
+        @Override
+        public android.app.Activity activity() {
+            return Main.this;
+        }
+
+        @Override
+        public void push(SettingsMenus.Menu menu) {
+            menuIndexStack.push(menuAdapter.getHighlighted());
+            menuStack.push(menu);
+            renderMenu(0);
+        }
+
+        @Override
+        public void refresh() {
+            renderMenu(menuAdapter.getHighlighted());
+        }
+
+        @Override
+        public void onDeviceThemeChanged() {
+            DeviceThemeManager.apply(Main.this, findViewById(R.id.root));
+            updateOptionsHighlight();
+            adapter.refresh();
+            renderMenu(menuAdapter.getHighlighted());
+        }
+
+        @Override
+        public void onZoomChanged() {
+            ZoomManager.apply(Main.this, findViewById(R.id.root));
+            adapter.refresh();
+        }
+
+        @Override
+        public void onSystemBarChanged() {
+            SystemBars.setHidden(Main.this, PrefsManager.getInstance(Main.this).isSystemBarHidden());
+        }
+
+        @Override
+        public void onRotationChanged() {
+            applyRotationLock();
+        }
+
+        @Override
+        public void restartLauncher() {
+            Intent intent = new Intent(Main.this, Main.class);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(intent);
+        }
+    };
+
+    private void openSettings() {
+        menuStack.clear();
+        menuIndexStack.clear();
+        menuStack.push(SettingsMenus.root(menuHost));
+        mode = Mode.MENU;
+        updateViews();
+        renderMenu(0);
+    }
+
+    private void renderMenu(int highlight) {
+        SettingsMenus.Menu menu = menuStack.peek();
+        if (menu == null) return;
+        menuTitle.setText(menu.title);
+        menuAdapter.setItems(menu.items(), highlight);
+    }
+
+    private void menuBack() {
+        if (menuStack.size() > 1) {
+            menuStack.pop();
+            int index = menuIndexStack.isEmpty() ? 0 : menuIndexStack.pop();
+            renderMenu(index);
+        } else {
+            menuStack.clear();
+            menuIndexStack.clear();
+            showHome();
+        }
+    }
+
+    /** @param stepDirection for STEPPER rows: -1 / +1, or 0 = next value (wraps). Ignored otherwise. */
+    private void menuActivate(int stepDirection) {
+        SettingsMenus.Item item = menuAdapter.getHighlightedItem();
+        if (item == null) return;
+        if (item.type == SettingsMenus.Item.Type.STEPPER) {
+            item.stepper.step(stepDirection);
+        } else if (item.onActivate != null) {
+            item.onActivate.run();
+            // Rows that change a value re-render themselves via host.refresh(); submenus push.
+        }
+    }
+
+    private void menuMove(int delta) {
+        int position = menuAdapter.moveHighlight(delta);
+        if (position >= 0) menuList.smoothScrollToPosition(position);
     }
 
     // ---- rename --------------------------------------------------------------------------
@@ -230,13 +440,14 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
 
     @Override
     public void onAppLongPressed(AppsProvider.AppEntry app) {
-        showRename(app);
+        showOptions(app);
     }
 
     // ---- keyboard ------------------------------------------------------------------------
 
     @Override
     public void onChar(char c) {
+        if (mode == Mode.OPTIONS || mode == Mode.MENU) return;
         if (mode == Mode.RENAME) {
             renameText.append(c);
             updateRenameInput();
@@ -247,6 +458,7 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
 
     @Override
     public void onSpace() {
+        if (mode == Mode.OPTIONS || mode == Mode.MENU) return;
         if (mode == Mode.RENAME) {
             if (renameText.length() == 0 || renameText.charAt(renameText.length() - 1) == ' ') return;
             renameText.append(' ');
@@ -267,6 +479,7 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
 
     @Override
     public void onDelete() {
+        if (mode == Mode.OPTIONS || mode == Mode.MENU) return;
         if (mode == Mode.RENAME) {
             if (renameText.length() > 0) renameText.setLength(renameText.length() - 1);
             updateRenameInput();
@@ -280,6 +493,7 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
 
     @Override
     public void onClear() {
+        if (mode == Mode.OPTIONS || mode == Mode.MENU) return;
         if (mode == Mode.RENAME) {
             renameText.setLength(0);
             updateRenameInput();
@@ -295,6 +509,12 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
             case RENAME:
                 saveRename();
                 break;
+            case OPTIONS:
+                activateOption(optionsIndex);
+                break;
+            case MENU:
+                menuActivate(0);
+                break;
             case APPS:
                 adapter.launchHighlighted();
                 break;
@@ -305,11 +525,41 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
 
     @Override
     public void onArrow(int direction) {
-        if (mode == Mode.RENAME) {
-            // up / down = option_c (reset), left = back, right = save
+        if (mode == Mode.MENU) {
+            SettingsMenus.Item item = menuAdapter.getHighlightedItem();
+            boolean stepper = item != null && item.type == SettingsMenus.Item.Type.STEPPER;
             switch (direction) {
                 case Keyboard.LEFT:
-                    closeRename();
+                    if (stepper) menuActivate(-1);
+                    else menuBack();
+                    break;
+                case Keyboard.RIGHT:
+                    menuActivate(1);
+                    break;
+                default:
+                    menuMove(direction == Keyboard.UP ? -1 : 1);
+            }
+            return;
+        }
+        if (mode == Mode.OPTIONS) {
+            switch (direction) {
+                case Keyboard.LEFT:
+                    closeOptions();
+                    break;
+                case Keyboard.RIGHT:
+                    activateOption(optionsIndex);
+                    break;
+                default:
+                    optionsIndex = direction == Keyboard.UP ? 0 : 1;
+                    updateOptionsHighlight();
+            }
+            return;
+        }
+        if (mode == Mode.RENAME) {
+            // up / down = option_c (reset), left = erase, right = save
+            switch (direction) {
+                case Keyboard.LEFT:
+                    onDelete(); // the left arrow erases while typing
                     break;
                 case Keyboard.RIGHT:
                     saveRename();
@@ -321,7 +571,9 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
         }
         switch (direction) {
             case Keyboard.LEFT:
-                onBackPressed();
+                // Erase while there is a query to edit, otherwise go back.
+                if (mode == Mode.APPS && adapter.hasQuery()) onDelete();
+                else onBackPressed();
                 return;
             case Keyboard.RIGHT:
                 onEnter();
@@ -352,14 +604,91 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
     public void onOptionB() {
         if (mode == Mode.RENAME) {
             saveRename();
+        } else if (mode == Mode.OPTIONS) {
+            activateOption(optionsIndex);
+        } else if (mode == Mode.MENU) {
+            menuActivate(0);
         } else {
-            startActivity(new Intent(Main.this, Settings.class));
+            openSettings();
         }
     }
 
     /** Middle soft key (arrow up/down on the pad): "Reset" while renaming. */
     private void onOptionC() {
         if (mode == Mode.RENAME) resetRename();
+    }
+
+    // ---- hardware keyboard ---------------------------------------------------------------
+
+    /**
+     * A physical keyboard drives the app exactly like the on-screen keypad. Handled here (not in
+     * onKeyDown) so the list cannot swallow the arrow keys first. No view takes text focus, so the
+     * Android soft keyboard never shows.
+     */
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        int code = event.getKeyCode();
+        if (event.isCtrlPressed() || event.isAltPressed() || event.isMetaPressed()) {
+            return super.dispatchKeyEvent(event);
+        }
+        boolean handled;
+        switch (code) {
+            case KeyEvent.KEYCODE_DEL:
+            case KeyEvent.KEYCODE_FORWARD_DEL:
+            case KeyEvent.KEYCODE_ENTER:
+            case KeyEvent.KEYCODE_NUMPAD_ENTER:
+            case KeyEvent.KEYCODE_SPACE:
+            case KeyEvent.KEYCODE_DPAD_UP:
+            case KeyEvent.KEYCODE_DPAD_DOWN:
+            case KeyEvent.KEYCODE_DPAD_LEFT:
+            case KeyEvent.KEYCODE_DPAD_RIGHT:
+                handled = true;
+                break;
+            default:
+                handled = typedChar(event) != 0;
+        }
+        if (!handled) return super.dispatchKeyEvent(event);
+        if (event.getAction() != KeyEvent.ACTION_DOWN) return true; // swallow the matching key-up
+
+        switch (code) {
+            case KeyEvent.KEYCODE_DEL:
+                onDelete();
+                break;
+            case KeyEvent.KEYCODE_FORWARD_DEL:
+                onClear();
+                break;
+            case KeyEvent.KEYCODE_ENTER:
+            case KeyEvent.KEYCODE_NUMPAD_ENTER:
+                if (event.getRepeatCount() == 0) onEnter();
+                break;
+            case KeyEvent.KEYCODE_SPACE:
+                onSpace();
+                break;
+            case KeyEvent.KEYCODE_DPAD_UP:
+                onArrow(Keyboard.UP);
+                break;
+            case KeyEvent.KEYCODE_DPAD_DOWN:
+                onArrow(Keyboard.DOWN);
+                break;
+            case KeyEvent.KEYCODE_DPAD_LEFT:
+                onArrow(Keyboard.LEFT);
+                break;
+            case KeyEvent.KEYCODE_DPAD_RIGHT:
+                onArrow(Keyboard.RIGHT);
+                break;
+            default:
+                onChar(typedChar(event));
+        }
+        return true;
+    }
+
+    /** The printable character for a key event (lowercased), or 0 when it is not one we accept. */
+    private static char typedChar(KeyEvent event) {
+        int u = event.getUnicodeChar();
+        if (u <= 0 || u > 0xFFFF) return 0; // 0 = no char, negative = dead-key accent
+        char c = Character.toLowerCase((char) u);
+        if (Character.isLetterOrDigit(c) || c == '.' || c == ',' || c == '-' || c == '\'') return c;
+        return 0;
     }
 
     // ---- private space -------------------------------------------------------------------
