@@ -149,8 +149,13 @@ public class AppListAdapter extends BaseAdapter {
     /** Moves the highlight one row; returns the new position (or NO_HIGHLIGHT for an empty list). */
     public int moveHighlight(int direction) {
         if (items.isEmpty()) return NO_HIGHLIGHT;
-        int next = highlighted == NO_HIGHLIGHT ? 0 : highlighted + direction;
-        highlighted = Math.max(0, Math.min(items.size() - 1, next));
+        // Circular: past the last row comes the first one, before the first comes the last.
+        int size = items.size();
+        if (highlighted == NO_HIGHLIGHT) {
+            highlighted = direction < 0 ? size - 1 : 0;
+        } else {
+            highlighted = ((highlighted + direction) % size + size) % size;
+        }
         notifyDataSetChanged();
         return highlighted;
     }

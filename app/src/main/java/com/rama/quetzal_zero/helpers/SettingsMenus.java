@@ -53,11 +53,18 @@ public final class SettingsMenus {
 
     public static final class Menu {
         public final String title;
+        /** Shows the fixed app logo instead of the title (About). */
+        public final boolean showsLogo;
         private final Builder builder;
 
         Menu(String title, Builder builder) {
+            this(title, builder, false);
+        }
+
+        Menu(String title, Builder builder, boolean showsLogo) {
             this.title = title;
             this.builder = builder;
+            this.showsLogo = showsLogo;
         }
 
         public List<Item> items() {
@@ -220,7 +227,7 @@ public final class SettingsMenus {
             items.add(Item.text(a.getString(R.string.app_claims_offline_desc)));
             items.add(Item.text(a.getString(R.string.license_gpl3)));
             return items;
-        });
+        }, true);
     }
 
     private static void setLauncherAsDefault(Activity a) {

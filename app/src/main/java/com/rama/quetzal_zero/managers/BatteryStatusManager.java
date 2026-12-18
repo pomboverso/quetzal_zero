@@ -4,13 +4,13 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.os.BatteryManager;
 import android.widget.TextView;
 
+/** Battery readout for the corner of the LCD: "85%", or "85%+" while plugged in. */
 public class BatteryStatusManager {
-    private static final int NO_TEMPERATURE = Integer.MIN_VALUE;
     private final Context context;
     private final TextView view;
-    private TextView compactView;
     private boolean registered = false;
     private final BroadcastReceiver receiver = new BroadcastReceiver() {
         @Override
@@ -24,30 +24,14 @@ public class BatteryStatusManager {
         this.view = view;
     }
 
-    /** Optional short readout ("85%", "85%+" while plugged in) for the status strip. */
-    public void setCompactView(TextView compactView) {
-        this.compactView = compactView;
-    }
-
     private void update(Intent intent) {
         if (intent == null) return;
-        int level = intent.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1);
-        int scale = intent.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1);
+        int level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+        int scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1);
         if (level < 0 || scale <= 0) return;
         int levelPct = Math.round(level * 100f / scale);
-        int tempTenthsC = intent.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, NO_TEMPERATURE);
-        view.setText(format(levelPct, tempTenthsC));
-        if (compactView != null) {
-            boolean plugged = intent.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0) != 0;
-            compactView.setText(levelPct + "%" + (plugged ? "+" : ""));
-        }
-    }
-
-    static String format(int levelPct, int tempTenthsC) {
-        if (tempTenthsC == NO_TEMPERATURE) {
-            return levelPct + "%";
-        }
-        return "BATTERY: " + levelPct + "% :: " + Math.round(tempTenthsC * 9 / 50f + 32) + "F";
+        boolean plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0;
+        view.setText(levelPct + "%" + (plugged ? "+" : ""));
     }
 
     public void register() {

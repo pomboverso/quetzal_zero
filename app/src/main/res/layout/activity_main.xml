@@ -32,7 +32,7 @@
                 android:textSize="@dimen/small" />
 
             <TextView
-                android:id="@+id/status_battery"
+                android:id="@+id/status_day"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:paddingRight="@dimen/space_between_elements"
@@ -40,7 +40,7 @@
                 android:textSize="@dimen/small" />
 
             <TextView
-                android:id="@+id/status_time"
+                android:id="@+id/status_battery"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:singleLine="true"
@@ -84,11 +84,6 @@
                 android:layout_height="wrap_content"
                 android:textSize="14sp" />
 
-            <TextView
-                android:id="@+id/battery"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:textSize="14sp" />
         </LinearLayout>
 
         <LinearLayout
@@ -172,6 +167,28 @@
                 style="@style/H2"
                 android:padding="@dimen/space_between_elements"
                 android:singleLine="true" />
+
+            <!-- About: the logo stays here while the list below scrolls. Replaces the title. -->
+            <LinearLayout
+                android:id="@+id/menu_logo_holder"
+                style="@style/BlockFlow"
+                android:gravity="center_horizontal"
+                android:orientation="horizontal"
+                android:padding="@dimen/space_between_elements"
+                android:visibility="gone">
+
+                <FrameLayout
+                    android:id="@+id/menu_logo_circle"
+                    android:layout_width="108dp"
+                    android:layout_height="108dp">
+
+                    <ImageView
+                        android:id="@+id/menu_logo"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:scaleType="fitXY" />
+                </FrameLayout>
+            </LinearLayout>
 
             <ListView
                 android:id="@+id/menu_list"

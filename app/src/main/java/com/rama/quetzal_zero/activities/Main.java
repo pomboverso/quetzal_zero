@@ -12,6 +12,8 @@ import android.os.Bundle;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
+import android.graphics.PorterDuff;
+import android.graphics.drawable.Drawable;
 import android.widget.ImageView;
 import android.widget.ListView;
 import android.widget.TextView;
@@ -125,9 +127,8 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
         lockIcon = findViewById(R.id.lock_icon);
         lockArea.setOnClickListener(Haptics.onClick(v -> togglePrivateSpace()));
         clockManager = new ClockManager(findViewById(R.id.time), findViewById(R.id.date));
-        batteryStatusManager = new BatteryStatusManager(this, findViewById(R.id.battery));
-        batteryStatusManager.setCompactView(findViewById(R.id.status_battery));
-        clockManager.setCompactTimeView(findViewById(R.id.status_time));
+        batteryStatusManager = new BatteryStatusManager(this, findViewById(R.id.status_battery));
+        clockManager.setWeekdayView(findViewById(R.id.status_day));
         statusIcons = new StatusIcons(this, findViewById(R.id.status_icons));
         labels = new AppLabelManager(this);
         appsProvider = new AppsProvider(this);
@@ -387,7 +388,22 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
         SettingsMenus.Menu menu = menuStack.peek();
         if (menu == null) return;
         menuTitle.setText(menu.title);
+        menuTitle.setVisibility(menu.showsLogo ? View.GONE : View.VISIBLE);
+        findViewById(R.id.menu_logo_holder).setVisibility(menu.showsLogo ? View.VISIBLE : View.GONE);
+        if (menu.showsLogo) paintMenuLogo();
         menuAdapter.setItems(menu.items(), highlight);
+    }
+
+    /** Pixel circle in ink colour, monochrome app logo in the LCD colour on top. */
+    @SuppressWarnings("deprecation")
+    private void paintMenuLogo() {
+        DeviceThemes.Palette p = DeviceThemeManager.current(this);
+        Drawable circle = getResources().getDrawable(R.drawable.px_circle).mutate();
+        circle.setColorFilter(p.ink, PorterDuff.Mode.SRC_IN);
+        findViewById(R.id.menu_logo_circle).setBackground(circle);
+        Drawable icon = getResources().getDrawable(R.drawable.ic_launcher_monochrome).mutate();
+        icon.setColorFilter(p.screen, PorterDuff.Mode.SRC_IN);
+        ((ImageView) findViewById(R.id.menu_logo)).setImageDrawable(icon);
     }
 
     private void menuBack() {
@@ -415,8 +431,12 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
     }
 
     private void menuMove(int delta) {
+        int before = menuAdapter.getHighlighted();
         int position = menuAdapter.moveHighlight(delta);
-        if (position >= 0) menuList.smoothScrollToPosition(position);
+        if (position < 0) return;
+        // A wrap-around jumps across the whole list: no point animating that.
+        if (Math.abs(position - before) > 1) menuList.setSelection(position);
+        else menuList.smoothScrollToPosition(position);
     }
 
     // ---- rename --------------------------------------------------------------------------
@@ -550,7 +570,7 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
                     activateOption(optionsIndex);
                     break;
                 default:
-                    optionsIndex = direction == Keyboard.UP ? 0 : 1;
+                    optionsIndex = (optionsIndex + (direction == Keyboard.UP ? -1 : 1) + 2) % 2; // circular
                     updateOptionsHighlight();
             }
             return;
@@ -580,8 +600,11 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
                 return;
             default:
                 if (mode != Mode.APPS) showApps();
+                int before = adapter.getHighlighted();
                 int position = adapter.moveHighlight(direction == Keyboard.UP ? -1 : 1);
-                if (position != AppListAdapter.NO_HIGHLIGHT) appList.smoothScrollToPosition(position);
+                if (position == AppListAdapter.NO_HIGHLIGHT) break;
+                if (before == AppListAdapter.NO_HIGHLIGHT || Math.abs(position - before) > 1) appList.setSelection(position);
+                else appList.smoothScrollToPosition(position);
         }
     }
 

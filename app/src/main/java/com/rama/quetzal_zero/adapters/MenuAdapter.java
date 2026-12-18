@@ -2,11 +2,15 @@ package com.rama.quetzal_zero.adapters;
 
 import android.content.Context;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import com.rama.quetzal_zero.R;
 import com.rama.quetzal_zero.helpers.SettingsMenus;
 import com.rama.quetzal_zero.managers.DeviceThemeManager;
 import com.rama.quetzal_zero.managers.FontManager;
@@ -16,11 +20,17 @@ import com.rama.quetzal_zero.objects.DeviceThemes;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Rows of the in-screen settings / about menus. The highlighted row is drawn inverted. */
+/**
+ * Rows of the in-screen settings / about menus. The highlighted row is drawn inverted. Checkbox and
+ * radio rows are "[ ]" / "[x]" in their own fixed-width column, so nothing shifts when toggled.
+ */
 public class MenuAdapter extends BaseAdapter {
     public interface Listener {
         void onRowTapped(int position);
     }
+
+    private static final String MARK_ON = "[x]";
+    private static final String MARK_OFF = "[ ]";
 
     private final Context context;
     private final List<SettingsMenus.Item> items = new ArrayList<>();
@@ -53,7 +63,9 @@ public class MenuAdapter extends BaseAdapter {
     /** Moves the highlight; returns the new position. */
     public int moveHighlight(int delta) {
         if (items.isEmpty()) return -1;
-        highlighted = Math.max(0, Math.min(items.size() - 1, highlighted + delta));
+        // Circular: past the last row comes the first one, before the first comes the last.
+        int size = items.size();
+        highlighted = ((highlighted + delta) % size + size) % size;
         notifyDataSetChanged();
         return highlighted;
     }
@@ -75,21 +87,52 @@ public class MenuAdapter extends BaseAdapter {
 
     @Override
     public View getView(final int position, View convertView, ViewGroup parent) {
-        TextView row = convertView instanceof TextView ? (TextView) convertView : new TextView(context);
-        int pad = context.getResources().getDimensionPixelSize(com.rama.quetzal_zero.R.dimen.space_between_elements);
-        row.setPadding(pad, pad, pad, pad);
-        row.setTextSize(16);
-        row.setTypeface(FontManager.getJersey25(context));
-        row.setText(describe(items.get(position)));
+        LinearLayout row;
+        TextView marker;
+        TextView label;
+        if (convertView instanceof LinearLayout) {
+            row = (LinearLayout) convertView;
+            marker = (TextView) row.getChildAt(0);
+            label = (TextView) row.getChildAt(1);
+        } else {
+            row = new LinearLayout(context);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            int pad = context.getResources().getDimensionPixelSize(R.dimen.space_between_elements);
+            row.setPadding(pad, pad, pad, pad);
+            marker = new TextView(context);
+            marker.setGravity(Gravity.LEFT);
+            marker.setSingleLine(true);
+            label = new TextView(context);
+            label.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            for (TextView t : new TextView[]{marker, label}) {
+                t.setTextSize(16);
+                t.setTypeface(FontManager.getJersey25(context));
+            }
+            row.addView(marker);
+            row.addView(label);
+        }
+
+        SettingsMenus.Item item = items.get(position);
+        boolean hasMarker = item.type == SettingsMenus.Item.Type.CHECK || item.type == SettingsMenus.Item.Type.RADIO;
+        marker.setVisibility(hasMarker ? View.VISIBLE : View.GONE);
+        marker.setText(item.checked ? MARK_ON : MARK_OFF);
+        label.setText(describe(item));
 
         DeviceThemes.Palette p = DeviceThemeManager.current(context);
         boolean on = position == highlighted;
         row.setBackgroundColor(on ? p.ink : Color.TRANSPARENT);
-        row.setTextColor(on ? p.screen : p.ink);
+        int color = on ? p.screen : p.ink;
+        marker.setTextColor(color);
+        label.setTextColor(color);
         row.setOnClickListener(v -> {
             if (listener != null) listener.onRowTapped(position);
         });
+
         ZoomManager.apply(context, row);
+        // Same width for "[x]" and "[ ]" (a space is narrower than an x), measured at the zoomed size.
+        Paint paint = marker.getPaint();
+        marker.setWidth((int) Math.ceil(Math.max(paint.measureText(MARK_ON), paint.measureText(MARK_OFF)))
+                + marker.getPaddingLeft() + marker.getPaddingRight() + label.getPaddingLeft());
         return row;
     }
 
@@ -97,12 +140,11 @@ public class MenuAdapter extends BaseAdapter {
         switch (item.type) {
             case SUBMENU:
                 return item.label + "  >";
-            case CHECK:
-                return (item.checked ? "[x] " : "[ ] ") + item.label;
-            case RADIO:
-                return (item.checked ? "(*) " : "( ) ") + item.label;
             case STEPPER:
                 return item.label + "  < " + item.value + " >";
+            case CHECK:
+            case RADIO:
+                return " " + item.label;
             default:
                 return item.label;
         }
