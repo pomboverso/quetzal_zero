@@ -38,7 +38,8 @@ public final class DeviceThemeManager {
 
         int[] inkTexts = {R.id.time, R.id.date, R.id.soft_left, R.id.soft_center, R.id.soft_right, R.id.empty_text, R.id.rename_title,
                 R.id.options_title, R.id.option_rename, R.id.option_app_settings,
-                R.id.status_icons, R.id.status_battery, R.id.status_day, R.id.menu_title, R.id.dial_title, R.id.tui_empty, R.id.txori_text};
+                R.id.status_icons, R.id.status_battery, R.id.status_day, R.id.menu_title, R.id.dial_title, R.id.tui_empty,
+                R.id.txori_tabs, R.id.txori_big, R.id.txori_sub};
         for (int id : inkTexts) ((TextView) root.findViewById(id)).setTextColor(p.ink);
 
         ((ImageView) root.findViewById(R.id.lock_icon)).setColorFilter(p.ink, PorterDuff.Mode.SRC_IN);

@@ -32,6 +32,8 @@ public class PrefsManager {
     private static final String KEY_ALL_FOLDERS = "tui:folders:all";
     private static final String FORMAT_KEY_PREFIX = "tui:includes:";
     private static final String KEY_KEYBOARD_PREFIX = "keyboard:";
+    private static final String KEY_SAME_KEYBOARD = "keyboard_same";
+    private static final String KEY_GLOBAL_KEYBOARD = "keyboard_global";
     private Context appContext;
     public static final String PREVENT_ROTATION = "settings:prevent_rotation";
     private static final String PREFS_NAME = "quetzal_zero";
@@ -208,12 +210,35 @@ public class PrefsManager {
 
     /** Keyboard layout (Keyboard.LAYOUT_*) used while {@code app} (one of the APP_* names) is open. */
     public int getKeyboard(String app) {
+        if (isSameKeyboard()) return getGlobalKeyboard();
         int layout = prefs.getInt(KEY_KEYBOARD_PREFIX + app, defaultKeyboard(app));
         return layout >= 0 && layout < Keyboard.LAYOUT_COUNT ? layout : defaultKeyboard(app); // e.g. the removed "pad only"
     }
 
     public void setKeyboard(String app, int layout) {
+        if (isSameKeyboard()) {
+            setGlobalKeyboard(layout);
+            return;
+        }
         put(KEY_KEYBOARD_PREFIX + app, layout);
+    }
+
+    /** One input for every view (the per-app assignments are ignored while this is on). */
+    public boolean isSameKeyboard() {
+        return getBoolean(KEY_SAME_KEYBOARD, false);
+    }
+
+    public void setSameKeyboard(boolean value) {
+        setBoolean(KEY_SAME_KEYBOARD, value);
+    }
+
+    public int getGlobalKeyboard() {
+        int layout = prefs.getInt(KEY_GLOBAL_KEYBOARD, Keyboard.LAYOUT_QWERTY);
+        return layout >= 0 && layout < Keyboard.LAYOUT_COUNT ? layout : Keyboard.LAYOUT_QWERTY;
+    }
+
+    public void setGlobalKeyboard(int layout) {
+        put(KEY_GLOBAL_KEYBOARD, layout);
     }
 
     private static int defaultKeyboard(String app) {
@@ -304,6 +329,27 @@ public class PrefsManager {
 
     private static String joinLines(Collection<String> values) {
         return TextUtils.join("\n", new TreeSet<>(values));
+    }
+
+    // ---- txori ---------------------------------------------------------------------------
+
+    public static final String NOTIFY_SOUNDS = "txori:sounds";
+    public static final String NOTIFY_VIBRATE = "txori:vibrate";
+    public static final String NOTIFY_FLASH = "txori:flash";
+    public static final String NOTIFY_CAMERA = "txori:camera";
+    private static final String DEFAULT_TIMER = "003000";
+
+    /** Notification flags: only the sounds are on until the user changes them. */
+    public boolean getFlag(String key) {
+        return getBoolean(key, NOTIFY_SOUNDS.equals(key));
+    }
+
+    public String getAppTimer() {
+        return prefs.getString("txori:timer", DEFAULT_TIMER);
+    }
+
+    public void setAppTimer(String hhmmss) {
+        put("txori:timer", hhmmss);
     }
 
     // ---- import / export -----------------------------------------------------------------

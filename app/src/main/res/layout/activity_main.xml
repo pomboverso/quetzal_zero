@@ -195,20 +195,49 @@
                 android:visibility="gone" />
         </LinearLayout>
 
-        <!-- Txori: provided later. -->
+        <!-- Txori: stopwatch and timer, drawn by TxoriController. -->
         <LinearLayout
             android:id="@+id/txori_view"
             style="@style/VerticalList"
+            android:gravity="center_vertical"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:gravity="center"
             android:padding="@dimen/space_between_elements"
             android:visibility="gone">
 
             <TextView
-                android:id="@+id/txori_text"
+                android:id="@+id/txori_tabs"
                 style="@style/Text_Center"
-                android:text="@string/txori_soon" />
+                android:paddingBottom="@dimen/space_between_elements"
+                android:singleLine="true" />
+
+
+            <TextView
+                android:id="@+id/txori_big"
+                style="@style/H1"
+                android:gravity="center"
+                android:layout_weight="1"
+                android:singleLine="true"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/txori_sub"
+                style="@style/Text_Center"
+                android:paddingBottom="@dimen/space_between_elements"
+                android:visibility="gone" />
+
+            <ListView
+                android:id="@+id/txori_list"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:background="@android:color/transparent"
+                android:cacheColorHint="@android:color/transparent"
+                android:divider="@null"
+                android:dividerHeight="0dp"
+                android:fadingEdge="none"
+                android:overScrollMode="never"
+                android:scrollbars="none" />
         </LinearLayout>
 
         <!-- Options view (long press on an app): title = app name, then the actions. -->

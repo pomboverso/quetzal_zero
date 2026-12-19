@@ -54,9 +54,28 @@
     <string name="softkey_open_app">Open</string>
     <string name="softkey_shuffle">Shuffle</string>
     <string name="softkey_rename">Rename</string>
-    <string name="txori_soon">txori will be provided later</string>
+    <string name="softkey_options">Options</string>
+    <string name="softkey_cancel">Cancel</string>
+    <string name="txori_tab_stopwatch">Stopwatch</string>
+    <string name="txori_tab_timer">Timer</string>
+    <string name="txori_running">Running</string>
+    <string name="txori_paused">Paused</string>
+    <string name="txori_press_enter">Press enter to start</string>
+    <string name="txori_action_set_time">Set time</string>
+    <string name="txori_action_reset">Reset</string>
+    <string name="txori_form_set_time">Set time</string>
+    <string name="txori_field_time">Time</string>
+    <string name="txori_toast_timer_saved">Time saved</string>
+    <string name="txori_notif_channel">Running clock</string>
+    <string name="txori_notif_timer">Timer</string>
+    <string name="txori_notif_stopwatch">Stopwatch</string>
+    <string name="txori_notif_stopwatch_also">Stopwatch is running too</string>
+    <string name="item_notifications_sounds">Sounds</string>
+    <string name="item_notifications_vibrate">Vibrate</string>
+    <string name="item_notifications_flash">Flash the screen</string>
+    <string name="item_notifications_camera">Blink the camera light</string>
     <string name="tui_empty">No music found</string>
-    <string name="tui_no_access">Music access is off. Settings > Data</string>
+    <string name="tui_no_access">Music access is off. Settings > System</string>
     <string name="toast_playback_failed">Unable to play that file</string>
 
     <!-- keyboards -->
@@ -108,4 +127,8 @@
     <string name="toast_export_failed">Unable to export the data</string>
     <string name="toast_import_done">Data imported</string>
     <string name="toast_import_failed">Unable to read that file</string>
+    <string name="label_same_input">Use same input in all views</string>
+    <string name="header_input">Input</string>
+    <string name="item_random_light">Random light</string>
+    <string name="item_random_dark">Random dark</string>
 </resources>

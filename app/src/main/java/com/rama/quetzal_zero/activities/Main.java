@@ -27,6 +27,7 @@ import com.rama.quetzal_zero.adapters.AppListAdapter;
 import com.rama.quetzal_zero.adapters.MenuAdapter;
 import com.rama.quetzal_zero.helpers.AppSettings;
 import com.rama.quetzal_zero.helpers.Haptics;
+import com.rama.quetzal_zero.helpers.TxoriController;
 import com.rama.quetzal_zero.helpers.SettingsMenus;
 import com.rama.quetzal_zero.objects.DeviceThemes;
 import com.rama.quetzal_zero.helpers.SystemBars;
@@ -76,6 +77,7 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
     private int pickerIndex = PICK_MAKO;
     private View tuiView;
     private View txoriView;
+    private TxoriController txori;
     private ListView trackList;
     private TrackListAdapter trackAdapter;
     private TextView tuiQuery;
@@ -207,6 +209,8 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
         // Long press anywhere on the LCD (that is not an app row or a soft key) switches keyboard layout.
         findViewById(R.id.screen).setOnLongClickListener(v -> {
             keyboard.toggleLayout();
+            PrefsManager prefs = PrefsManager.getInstance(this);
+            if (prefs.isSameKeyboard()) prefs.setGlobalKeyboard(keyboard.getLayoutIndex()); // it stays in every view
             return true;
         });
 
@@ -247,6 +251,11 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        String theme = PrefsManager.getInstance(this).getDeviceTheme();
+        if (DeviceThemes.isRandom(theme)) { // coming back home rolls a new random theme
+            DeviceThemes.reroll(theme);
+            restyle();
+        }
         // Home button / coming back from Settings: start from the home view with a clean query.
         renameTarget = null;
         optionsTarget = null;
@@ -257,6 +266,12 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
         adapter.setRenameMode(false);
         trackAdapter.setQuery("");
         showHome();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (txori != null && isFinishing()) txori.destroy();
+        super.onDestroy();
     }
 
     @Override
@@ -296,7 +311,7 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
                 showHome();
                 break;
             case TXORI:
-                showHome();
+                if (txori == null || !txori.onBack()) showHome();
                 break;
             default:
                 // On the home view a launcher ignores back.
@@ -332,6 +347,15 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
 
     private void showTxori() {
         mode = Mode.TXORI;
+        if (txori == null) {
+            txori = new TxoriController(this, () -> {
+                if (mode != Mode.TXORI) return;
+                softLeft.setText(txori.leftLabel());
+                softRight.setText(txori.rightLabel());
+            });
+        } else {
+            txori.onShow();
+        }
         updateViews();
     }
 
@@ -394,6 +418,17 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
         if (app.equals(keyboardContext)) return;
         keyboardContext = app;
         keyboard.showLayout(PrefsManager.getInstance(this).getKeyboard(app));
+    }
+
+    /** Re-applies the device theme to everything on screen. */
+    private void restyle() {
+        if (txori != null) txori.refreshTheme();
+        DeviceThemeManager.apply(this, findViewById(R.id.root));
+        updateOptionsHighlight();
+        adapter.refresh();
+        paintPicker();
+        updatePlayerBar();
+        trackAdapter.notifyDataSetChanged();
     }
 
     private void applyKeepAwake() {
@@ -596,14 +631,15 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
         tuiView.setVisibility(mode == Mode.TUI ? View.VISIBLE : View.GONE);
         txoriView.setVisibility(mode == Mode.TXORI ? View.VISIBLE : View.GONE);
         appPicker.setVisibility(mode == Mode.HOME ? View.VISIBLE : View.GONE);
-        softLeft.setText(mode == Mode.HOME ? R.string.softkey_open_app : R.string.softkey_back);
+        softLeft.setText(mode == Mode.HOME ? R.string.softkey_settings : mode == Mode.TXORI && txori != null ? txori.leftLabel() : R.string.softkey_back);
         softCenter.setVisibility(mode == Mode.HOME ? View.GONE : mode == Mode.RENAME ? View.VISIBLE : View.INVISIBLE);
-        int right = R.string.softkey_settings;
+        int right = mode == Mode.HOME ? R.string.softkey_open_app : R.string.softkey_settings;
         if (mode == Mode.APPS && adapter.getCount() > 0) right = adapter.isRenameMode() ? R.string.softkey_rename : R.string.softkey_open;
         else if (mode == Mode.TUI && trackAdapter.getCount() > 0) right = R.string.softkey_shuffle;
         else if (mode == Mode.RENAME) right = R.string.softkey_save;
         else if (mode == Mode.OPTIONS || mode == Mode.MENU) right = R.string.softkey_select;
         else if (mode == Mode.DIAL) right = R.string.softkey_call;
+        else if (mode == Mode.TXORI && txori != null) right = txori.rightLabel();
         softRight.setText(right);
         applyKeyboardForMode();
         updatePlayerBar();
@@ -649,12 +685,7 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
 
         @Override
         public void onDeviceThemeChanged() {
-            DeviceThemeManager.apply(Main.this, findViewById(R.id.root));
-            updateOptionsHighlight();
-            adapter.refresh();
-            paintPicker();
-            updatePlayerBar();
-            trackAdapter.notifyDataSetChanged();
+            restyle();
             renderMenu(menuAdapter.getHighlighted());
         }
 
@@ -682,6 +713,11 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
         @Override
         public void onKeyboardChanged() {
             Main.this.onKeyboardChanged();
+        }
+
+        @Override
+        public int currentKeyboard() {
+            return keyboard.getLayoutIndex();
         }
 
         @Override
@@ -896,7 +932,11 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
 
     @Override
     public void onChar(char c) {
-        if (mode == Mode.OPTIONS || mode == Mode.MENU || mode == Mode.TXORI) return;
+        if (mode == Mode.TXORI) {
+            if (txori != null) txori.onChar(c);
+            return;
+        }
+        if (mode == Mode.OPTIONS || mode == Mode.MENU) return;
         if (mode == Mode.DIAL) {
             if (isDialChar(c)) appendDial(c);
             return;
@@ -916,7 +956,11 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
 
     @Override
     public void onSpace() {
-        if (mode == Mode.OPTIONS || mode == Mode.MENU || mode == Mode.DIAL || mode == Mode.TXORI) return;
+        if (mode == Mode.TXORI) {
+            if (txori != null) txori.onSpace();
+            return;
+        }
+        if (mode == Mode.OPTIONS || mode == Mode.MENU || mode == Mode.DIAL) return;
         if (mode == Mode.TUI) {
             String q = trackAdapter.getQuery();
             if (!q.isEmpty() && !q.endsWith(" ")) trackAdapter.setQuery(q + " ");
@@ -942,7 +986,11 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
 
     @Override
     public void onDelete() {
-        if (mode == Mode.OPTIONS || mode == Mode.MENU || mode == Mode.TXORI) return;
+        if (mode == Mode.TXORI) {
+            if (txori != null) txori.onDelete();
+            return;
+        }
+        if (mode == Mode.OPTIONS || mode == Mode.MENU) return;
         if (mode == Mode.TUI) {
             String q = trackAdapter.getQuery();
             if (!q.isEmpty()) trackAdapter.setQuery(q.substring(0, q.length() - 1));
@@ -967,7 +1015,11 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
 
     @Override
     public void onClear() {
-        if (mode == Mode.OPTIONS || mode == Mode.MENU || mode == Mode.TXORI) return;
+        if (mode == Mode.TXORI) {
+            if (txori != null) txori.onClear();
+            return;
+        }
+        if (mode == Mode.OPTIONS || mode == Mode.MENU) return;
         if (mode == Mode.TUI) {
             trackAdapter.setQuery("");
             return;
@@ -1008,6 +1060,7 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
                 playTrack(trackAdapter.getHighlighted());
                 break;
             case TXORI:
+                if (txori != null) txori.onEnter();
                 break;
             default:
                 openPicked(pickerIndex);
@@ -1076,7 +1129,7 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
             return;
         }
         if (mode == Mode.TXORI) {
-            if (direction == Keyboard.LEFT) onBackPressed();
+            if (txori != null) txori.onArrow(direction);
             return;
         }
         if (mode == Mode.TUI) {
@@ -1116,7 +1169,7 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
     public void onOptionA() {
         switch (mode) {
             case HOME:
-                openPicked(pickerIndex);
+                openSettings();
                 break;
             default:
                 onBackPressed();
@@ -1136,8 +1189,12 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
             placeCall();
         } else if (mode == Mode.APPS && adapter.launchHighlighted()) {
             // opened the highlighted app
+        } else if (mode == Mode.TXORI && txori != null) {
+            txori.onOptionB();
         } else if (mode == Mode.TUI && trackAdapter.getCount() > 0) {
             shuffleTracks();
+        } else if (mode == Mode.HOME) {
+            openPicked(pickerIndex);
         } else {
             openSettings();
         }

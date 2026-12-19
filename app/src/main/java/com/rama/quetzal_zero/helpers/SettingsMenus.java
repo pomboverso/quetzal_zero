@@ -51,6 +51,9 @@ public final class SettingsMenus {
         /** A keyboard assignment changed: apply it if it is the one in use. */
         void onKeyboardChanged();
 
+        /** The layout on screen right now (Keyboard.LAYOUT_*). */
+        int currentKeyboard();
+
         /** Closes settings and shows the app list in "pick an app to rename" mode. */
         void startRenameApps();
 
@@ -235,6 +238,18 @@ public final class SettingsMenus {
         final PrefsManager prefs = PrefsManager.getInstance(a);
         return new Menu(a.getString(R.string.header_keyboard), () -> {
             List<Item> items = new ArrayList<>();
+            items.add(Item.check(a.getString(R.string.label_same_input), prefs.isSameKeyboard(), () -> {
+                boolean on = !prefs.isSameKeyboard();
+                if (on) prefs.setGlobalKeyboard(host.currentKeyboard()); // keep what is on screen
+                prefs.setSameKeyboard(on);
+                host.onKeyboardChanged();
+                host.refresh();
+            }));
+            if (prefs.isSameKeyboard()) {
+                items.add(Item.submenu(a.getString(R.string.header_input) + ": " + keyboardName(a, prefs.getGlobalKeyboard()),
+                        () -> host.push(keyboardChoice(host, PrefsManager.APP_HOME, a.getString(R.string.header_input)))));
+                return items;
+            }
             for (int i = 0; i < KEYBOARD_APPS.length; i++) {
                 final String app = KEYBOARD_APPS[i];
                 final String name = KEYBOARD_APP_LABELS[i];
@@ -272,6 +287,17 @@ public final class SettingsMenus {
         return new Menu(a.getString(R.string.header_theme), () -> {
             List<Item> items = new ArrayList<>();
             String current = prefs.getDeviceTheme();
+            // Random: picks a new light / dark theme every time it is chosen and whenever you come back home.
+            items.add(Item.radio(a.getString(R.string.item_random_light), DeviceThemes.RANDOM_LIGHT.equals(current), () -> {
+                DeviceThemes.reroll(DeviceThemes.RANDOM_LIGHT);
+                prefs.setDeviceTheme(DeviceThemes.RANDOM_LIGHT);
+                host.onDeviceThemeChanged();
+            }));
+            items.add(Item.radio(a.getString(R.string.item_random_dark), DeviceThemes.RANDOM_DARK.equals(current), () -> {
+                DeviceThemes.reroll(DeviceThemes.RANDOM_DARK);
+                prefs.setDeviceTheme(DeviceThemes.RANDOM_DARK);
+                host.onDeviceThemeChanged();
+            }));
             for (final DeviceThemes.Palette palette : DeviceThemes.all()) {
                 items.add(Item.radio(palette.label, palette.id.equals(current), () -> {
                     prefs.setDeviceTheme(palette.id);
@@ -313,7 +339,7 @@ public final class SettingsMenus {
         });
     }
 
-    // ---- txori (provided later) ----------------------------------------------------------
+    // ---- txori --------------------------------------------------------------------------------------------------------------------------
 
     private static Menu txori(final Host host) {
         final Activity a = host.activity();
@@ -328,8 +354,21 @@ public final class SettingsMenus {
         final Activity a = host.activity();
         return new Menu(a.getString(R.string.header_notifications), () -> {
             List<Item> items = new ArrayList<>();
-            items.add(Item.text(a.getString(R.string.txori_soon)));
+            final PrefsManager prefs = PrefsManager.getInstance(a);
+            items.add(flagItem(host, prefs, R.string.item_notifications_sounds, PrefsManager.NOTIFY_SOUNDS));
+            items.add(flagItem(host, prefs, R.string.item_notifications_vibrate, PrefsManager.NOTIFY_VIBRATE));
+            items.add(flagItem(host, prefs, R.string.item_notifications_flash, PrefsManager.NOTIFY_FLASH));
+            if (android.os.Build.VERSION.SDK_INT >= 23) {
+                items.add(flagItem(host, prefs, R.string.item_notifications_camera, PrefsManager.NOTIFY_CAMERA));
+            }
             return items;
+        });
+    }
+
+    private static Item flagItem(final Host host, final PrefsManager prefs, int label, final String key) {
+        return Item.check(host.activity().getString(label), prefs.getFlag(key), () -> {
+            prefs.setBoolean(key, !prefs.getFlag(key));
+            host.refresh();
         });
     }
 

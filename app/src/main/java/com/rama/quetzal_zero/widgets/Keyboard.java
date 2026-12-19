@@ -246,7 +246,7 @@ public class Keyboard extends LinearLayout {
         numPad = pad(1f, 0);
         numPad.setCornerRadius(dp(10));
         numPad.setStyle(DPad.STYLE_LINES);
-        numPad.setBorderWidth(4f);
+        numPad.setBorderWidth(10f); // same as the keys
         ((LayoutParams) numPad.getLayoutParams()).height = LayoutParams.MATCH_PARENT;
         top.addView(numPad);
         top.addView(column(
