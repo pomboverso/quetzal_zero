@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/HorizontalList"
+    android:background="@android:color/transparent"
+    android:gravity="center_vertical">
+
+    <TextView
+        android:id="@+id/track_marker"
+        android:layout_width="16sp"
+        android:layout_height="wrap_content"
+        android:textSize="@dimen/text" />
+
+    <LinearLayout
+        style="@style/VerticalList"
+        android:layout_width="0dp"
+        android:layout_weight="1"
+        android:paddingBottom="@dimen/space_between_elements_small"
+        android:paddingTop="@dimen/space_between_elements_small">
+
+        <TextView
+            android:id="@+id/track_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:singleLine="true"
+            android:textSize="@dimen/text" />
+
+        <TextView
+            android:id="@+id/track_artist"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:singleLine="true"
+            android:textSize="@dimen/small" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/track_duration"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:paddingLeft="@dimen/space_between_elements"
+        android:paddingRight="@dimen/space_between_elements"
+        android:singleLine="true"
+        android:textSize="@dimen/small" />
+</LinearLayout>

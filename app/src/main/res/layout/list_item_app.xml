@@ -11,6 +11,7 @@
         android:minWidth="40sp"
         android:paddingTop="@dimen/space_between_elements"
         android:paddingBottom="@dimen/space_between_elements"
+        android:paddingLeft="@dimen/space_between_elements"
         android:textSize="@dimen/text" />
 
     <LinearLayout

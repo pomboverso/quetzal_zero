@@ -38,6 +38,9 @@ public class AppListAdapter extends BaseAdapter {
 
         /** Long press on an app row. */
         void onAppLongPressed(AppsProvider.AppEntry app);
+
+        /** An app was picked while in "rename applications" mode. */
+        void onAppRenameRequested(AppsProvider.AppEntry app);
     }
 
     private final Context context;
@@ -47,6 +50,7 @@ public class AppListAdapter extends BaseAdapter {
     private String query = "";
     private int highlighted = NO_HIGHLIGHT;
     private Listener listener;
+    private boolean renameMode;
 
     public AppListAdapter(Context context, AppsProvider appsProvider, AppLabelManager labels) {
         this.context = context;
@@ -212,8 +216,21 @@ public class AppListAdapter extends BaseAdapter {
         }
     }
 
+    /** While on, picking an app opens its rename view instead of launching it. */
+    public void setRenameMode(boolean on) {
+        renameMode = on;
+    }
+
+    public boolean isRenameMode() {
+        return renameMode;
+    }
+
     public void performRowAction(int position) {
         if (position < 0 || position >= items.size()) return;
+        if (renameMode) {
+            if (listener != null) listener.onAppRenameRequested(items.get(position));
+            return;
+        }
         handleAppClick(items.get(position));
     }
 

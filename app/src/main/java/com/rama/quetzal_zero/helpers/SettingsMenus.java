@@ -4,15 +4,20 @@ import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.os.Build;
 import android.widget.Toast;
 
 import com.rama.quetzal_zero.R;
 import com.rama.quetzal_zero.managers.PrefsManager;
 import com.rama.quetzal_zero.managers.ZoomManager;
 import com.rama.quetzal_zero.objects.DeviceThemes;
+import com.rama.quetzal_zero.widgets.Keyboard;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
 /**
  * Settings and About, as menus drawn inside the LCD (no separate activities, no dialogs).
@@ -40,6 +45,16 @@ public final class SettingsMenus {
         void onRotationChanged();
 
         void restartLauncher();
+
+        void onKeepAwakeChanged();
+
+        /** A keyboard assignment changed: apply it if it is the one in use. */
+        void onKeyboardChanged();
+
+        /** Closes settings and shows the app list in "pick an app to rename" mode. */
+        void startRenameApps();
+
+        void rescanMusic();
     }
 
     public interface Builder {
@@ -123,8 +138,12 @@ public final class SettingsMenus {
         return new Menu(a.getString(R.string.header_settings), () -> {
             List<Item> items = new ArrayList<>();
             items.add(Item.submenu(a.getString(R.string.header_system), () -> host.push(system(host))));
-            items.add(Item.submenu(a.getString(R.string.header_device_theme), () -> host.push(phoneTheme(host))));
-            items.add(Item.submenu(a.getString(R.string.header_applications), () -> host.push(applications(host))));
+            items.add(Item.submenu(a.getString(R.string.header_keyboard), () -> host.push(keyboards(host))));
+            items.add(Item.submenu(a.getString(R.string.header_theme), () -> host.push(theme(host))));
+            items.add(Item.submenu(a.getString(R.string.header_mako), () -> host.push(mako(host))));
+            items.add(Item.submenu(a.getString(R.string.header_txori), () -> host.push(txori(host))));
+            items.add(Item.submenu(a.getString(R.string.header_tui), () -> host.push(tui(host))));
+            items.add(Item.submenu(a.getString(R.string.header_data), () -> host.push(data(host))));
             items.add(Item.submenu(a.getString(R.string.header_about), () -> host.push(about(host))));
             return items;
         });
@@ -135,14 +154,32 @@ public final class SettingsMenus {
         final PrefsManager prefs = PrefsManager.getInstance(a);
         return new Menu(a.getString(R.string.header_system), () -> {
             List<Item> items = new ArrayList<>();
-            items.add(Item.action(a.getString(R.string.item_set_default_launcher), () -> setLauncherAsDefault(a)));
-            items.add(Item.action(a.getString(R.string.item_refresh_launcher), host::restartLauncher));
-            items.add(Item.action(a.getString(R.string.item_edit_apps), () -> {
-                try {
-                    a.startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_SETTINGS));
-                } catch (Exception e) {
-                    Toast.makeText(a, R.string.toast_unable_open_settings, Toast.LENGTH_SHORT).show();
-                }
+            items.add(Item.check(a.getString(R.string.item_set_default_launcher), isDefaultLauncher(a), () -> {
+                if (!isDefaultLauncher(a)) setLauncherAsDefault(a);
+            }));
+            items.add(Item.check(a.getString(R.string.label_perm_music), MusicPermissions.mediaGranted(a), () -> {
+                if (!MusicPermissions.mediaGranted(a)) MusicPermissions.requestMedia(a);
+            }));
+            if (Build.VERSION.SDK_INT >= 30) {
+                items.add(Item.check(a.getString(R.string.label_perm_all_files), MusicPermissions.allFilesGranted(), () -> {
+                    if (!MusicPermissions.allFilesGranted()) MusicPermissions.requestAllFiles(a);
+                }));
+            }
+            items.add(Item.check(a.getString(R.string.label_perm_notifications), MusicPermissions.notificationsGranted(a), () -> {
+                if (!MusicPermissions.notificationsGranted(a)) MusicPermissions.requestNotifications(a);
+            }));
+            items.add(Item.check(a.getString(R.string.label_perm_background), MusicPermissions.backgroundAllowed(a), () -> {
+                if (!MusicPermissions.backgroundAllowed(a)) MusicPermissions.requestBackground(a);
+            }));
+            items.add(Item.check(a.getString(R.string.label_show_system_bar), !prefs.isSystemBarHidden(), () -> {
+                prefs.setSystemBarHidden(!prefs.isSystemBarHidden());
+                host.onSystemBarChanged();
+                host.refresh();
+            }));
+            items.add(Item.check(a.getString(R.string.label_keep_screen_awake), prefs.isKeepScreenAwake(), () -> {
+                prefs.setKeepScreenAwake(!prefs.isKeepScreenAwake());
+                host.onKeepAwakeChanged();
+                host.refresh();
             }));
             items.add(Item.check(a.getString(R.string.label_prevent_screen_rotation),
                     prefs.getBoolean(PrefsManager.PREVENT_ROTATION, false), () -> {
@@ -150,11 +187,8 @@ public final class SettingsMenus {
                         host.onRotationChanged();
                         host.refresh();
                     }));
-            items.add(Item.check(a.getString(R.string.label_hide_system_bar), prefs.isSystemBarHidden(), () -> {
-                prefs.setSystemBarHidden(!prefs.isSystemBarHidden());
-                host.onSystemBarChanged();
-                host.refresh();
-            }));
+            items.add(Item.action(a.getString(R.string.item_refresh_launcher), host::restartLauncher));
+            items.add(Item.action(a.getString(R.string.item_rescan), host::rescanMusic));
             items.add(Item.stepper(a.getString(R.string.label_app_zoom), ZoomManager.getPercent(a) + "%", direction -> {
                 int percent = ZoomManager.getPercent(a);
                 if (direction == 0) {
@@ -170,12 +204,72 @@ public final class SettingsMenus {
         });
     }
 
+    /** True when this launcher is the one the home button opens. */
+    private static boolean isDefaultLauncher(Activity a) {
+        Intent home = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME);
+        android.content.pm.ResolveInfo info = a.getPackageManager().resolveActivity(home, PackageManager.MATCH_DEFAULT_ONLY);
+        return info != null && info.activityInfo != null && a.getPackageName().equals(info.activityInfo.packageName);
+    }
+
     private static final int ZOOM_STEP = 10;
 
-    private static Menu phoneTheme(final Host host) {
+    // ---- keyboard ------------------------------------------------------------------------
+
+    private static final String[] KEYBOARD_APPS = {
+            PrefsManager.APP_HOME, PrefsManager.APP_MAKO, PrefsManager.APP_TUI, PrefsManager.APP_TXORI};
+    private static final String[] KEYBOARD_APP_LABELS = {"Home", "Mako", "Tui", "Txori"};
+
+    private static String keyboardName(Activity a, int layout) {
+        switch (layout) {
+            case Keyboard.LAYOUT_NUMPAD:
+                return a.getString(R.string.keyboard_numpad);
+            case Keyboard.LAYOUT_ROLLER:
+                return a.getString(R.string.keyboard_roller);
+            default:
+                return a.getString(R.string.keyboard_qwerty);
+        }
+    }
+
+    private static Menu keyboards(final Host host) {
         final Activity a = host.activity();
         final PrefsManager prefs = PrefsManager.getInstance(a);
-        return new Menu(a.getString(R.string.header_device_theme), () -> {
+        return new Menu(a.getString(R.string.header_keyboard), () -> {
+            List<Item> items = new ArrayList<>();
+            for (int i = 0; i < KEYBOARD_APPS.length; i++) {
+                final String app = KEYBOARD_APPS[i];
+                final String name = KEYBOARD_APP_LABELS[i];
+                items.add(Item.submenu(name + ": " + keyboardName(a, prefs.getKeyboard(app)),
+                        () -> host.push(keyboardChoice(host, app, name))));
+            }
+            return items;
+        });
+    }
+
+    /** The four keyboards, for one app. */
+    private static Menu keyboardChoice(final Host host, final String app, String title) {
+        final Activity a = host.activity();
+        final PrefsManager prefs = PrefsManager.getInstance(a);
+        return new Menu(title, () -> {
+            List<Item> items = new ArrayList<>();
+            int current = prefs.getKeyboard(app);
+            for (int layout = 0; layout < Keyboard.LAYOUT_COUNT; layout++) {
+                final int value = layout;
+                items.add(Item.radio(keyboardName(a, layout), layout == current, () -> {
+                    prefs.setKeyboard(app, value);
+                    host.onKeyboardChanged();
+                    host.refresh();
+                }));
+            }
+            return items;
+        });
+    }
+
+    // ---- theme ---------------------------------------------------------------------------
+
+    private static Menu theme(final Host host) {
+        final Activity a = host.activity();
+        final PrefsManager prefs = PrefsManager.getInstance(a);
+        return new Menu(a.getString(R.string.header_theme), () -> {
             List<Item> items = new ArrayList<>();
             String current = prefs.getDeviceTheme();
             for (final DeviceThemes.Palette palette : DeviceThemes.all()) {
@@ -188,11 +282,21 @@ public final class SettingsMenus {
         });
     }
 
-    private static Menu applications(final Host host) {
+    // ---- mako ----------------------------------------------------------------------------
+
+    private static Menu mako(final Host host) {
         final Activity a = host.activity();
         final PrefsManager prefs = PrefsManager.getInstance(a);
-        return new Menu(a.getString(R.string.header_applications), () -> {
+        return new Menu(a.getString(R.string.header_mako), () -> {
             List<Item> items = new ArrayList<>();
+            items.add(Item.action(a.getString(R.string.item_rename_apps), host::startRenameApps));
+            items.add(Item.action(a.getString(R.string.item_edit_apps), () -> {
+                try {
+                    a.startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_SETTINGS));
+                } catch (Exception e) {
+                    Toast.makeText(a, R.string.toast_unable_open_settings, Toast.LENGTH_SHORT).show();
+                }
+            }));
             items.add(Item.check(a.getString(R.string.label_show_api_levels), prefs.hasApiIndicatorsVisible(), () -> {
                 prefs.setApiIndicatorsVisible(!prefs.hasApiIndicatorsVisible());
                 host.refresh();
@@ -205,6 +309,127 @@ public final class SettingsMenus {
                 prefs.setProfileIndicator(!prefs.hasProfileIndicator());
                 host.refresh();
             }));
+            return items;
+        });
+    }
+
+    // ---- txori (provided later) ----------------------------------------------------------
+
+    private static Menu txori(final Host host) {
+        final Activity a = host.activity();
+        return new Menu(a.getString(R.string.header_txori), () -> {
+            List<Item> items = new ArrayList<>();
+            items.add(Item.submenu(a.getString(R.string.header_notifications), () -> host.push(txoriNotifications(host))));
+            return items;
+        });
+    }
+
+    private static Menu txoriNotifications(final Host host) {
+        final Activity a = host.activity();
+        return new Menu(a.getString(R.string.header_notifications), () -> {
+            List<Item> items = new ArrayList<>();
+            items.add(Item.text(a.getString(R.string.txori_soon)));
+            return items;
+        });
+    }
+
+    // ---- tui -----------------------------------------------------------------------------
+
+    private static Menu tui(final Host host) {
+        final Activity a = host.activity();
+        return new Menu(a.getString(R.string.header_tui), () -> {
+            List<Item> items = new ArrayList<>();
+            items.add(Item.submenu(a.getString(R.string.header_folders), () -> host.push(tuiFolders(host))));
+            items.add(Item.submenu(a.getString(R.string.header_list), () -> host.push(tuiList(host))));
+            return items;
+        });
+    }
+
+    private static String shortFolder(String path) {
+        String p = path;
+        String[] prefixes = {"/storage/emulated/0/", "/sdcard/"};
+        for (String prefix : prefixes) {
+            if (p.startsWith(prefix)) return p.substring(prefix.length());
+        }
+        return p;
+    }
+
+    private static Menu tuiFolders(final Host host) {
+        final Activity a = host.activity();
+        final PrefsManager prefs = PrefsManager.getInstance(a);
+        return new Menu(a.getString(R.string.header_folders), () -> {
+            List<Item> items = new ArrayList<>();
+            List<String> folders = new ArrayList<>(prefs.getAllFolders());
+            if (folders.isEmpty()) items.add(Item.text(a.getString(R.string.label_no_folders)));
+            final Set<String> disabled = new HashSet<>(prefs.getDisabledFolders());
+            for (final String folder : folders) {
+                items.add(Item.check(shortFolder(folder), !disabled.contains(folder), () -> {
+                    Set<String> now = new HashSet<>(prefs.getDisabledFolders());
+                    if (!now.remove(folder)) now.add(folder);
+                    prefs.setDisabledFolders(now);
+                    host.rescanMusic();
+                    host.refresh();
+                }));
+            }
+            return items;
+        });
+    }
+
+    private static Menu tuiList(final Host host) {
+        final Activity a = host.activity();
+        final PrefsManager prefs = PrefsManager.getInstance(a);
+        return new Menu(a.getString(R.string.header_list), () -> {
+            List<Item> items = new ArrayList<>();
+            boolean az = !PrefsManager.SORT_ZA.equals(prefs.getSortStyle());
+            items.add(Item.radio(a.getString(R.string.label_sort_az), az, () -> {
+                prefs.setSortStyle(PrefsManager.SORT_AZ);
+                host.rescanMusic();
+                host.refresh();
+            }));
+            items.add(Item.radio(a.getString(R.string.label_sort_za), !az, () -> {
+                prefs.setSortStyle(PrefsManager.SORT_ZA);
+                host.rescanMusic();
+                host.refresh();
+            }));
+            items.add(Item.check(a.getString(R.string.label_keep_folder_together), prefs.isKeepTogether(), () -> {
+                prefs.setKeepTogether(!prefs.isKeepTogether());
+                host.rescanMusic();
+                host.refresh();
+            }));
+            items.add(Item.check(a.getString(R.string.label_respect_nomedia), prefs.isRespectNomedia(), () -> {
+                prefs.setRespectNomedia(!prefs.isRespectNomedia());
+                host.rescanMusic();
+                host.refresh();
+            }));
+            items.add(Item.submenu(a.getString(R.string.header_audio_formats), () -> host.push(tuiFormats(host))));
+            return items;
+        });
+    }
+
+    private static Menu tuiFormats(final Host host) {
+        final Activity a = host.activity();
+        final PrefsManager prefs = PrefsManager.getInstance(a);
+        return new Menu(a.getString(R.string.header_audio_formats), () -> {
+            List<Item> items = new ArrayList<>();
+            for (final String format : prefs.allSupportedAudioFormats()) {
+                items.add(Item.check(format.toUpperCase(Locale.ROOT), prefs.isAudioFormatEnabled(format), () -> {
+                    prefs.setAudioFormatEnabled(format, !prefs.isAudioFormatEnabled(format));
+                    host.rescanMusic();
+                    host.refresh();
+                }));
+            }
+            return items;
+        });
+    }
+
+    // ---- data (import / export) ----------------------------------------------------------
+
+    private static Menu data(final Host host) {
+        final Activity a = host.activity();
+        return new Menu(a.getString(R.string.header_data), () -> {
+            List<Item> items = new ArrayList<>();
+            items.add(Item.action(a.getString(R.string.item_export_data), () -> DataTransfer.startExport(a)));
+            items.add(Item.action(a.getString(R.string.item_import_data), () -> DataTransfer.startImport(a)));
             return items;
         });
     }

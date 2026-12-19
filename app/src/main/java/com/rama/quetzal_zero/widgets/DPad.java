@@ -31,6 +31,10 @@ public class DPad extends View {
     private int pressedZone = 0; // 0 = none
     private OnDirection listener;
     private float radius = 0f;
+    public static final int STYLE_CHEVRONS = 1;
+    /** A bar along each edge: right = a line from top to bottom on the right side, and so on. */
+    public static final int STYLE_LINES = 2;
+    private int style = STYLE_CHEVRONS;
     private final Path clip = new Path();
     private final RectF rect = new RectF();
 
@@ -44,8 +48,21 @@ public class DPad extends View {
         setClickable(true);
     }
 
+    /** Rounded corners (numpad); 0 = square (keyboard). */
     public void setCornerRadius(float radiusPx) {
         radius = radiusPx;
+        invalidate();
+    }
+
+    /** How the four directions are drawn: chevrons or edge lines. */
+    public void setStyle(int style) {
+        this.style = style;
+        invalidate();
+    }
+
+    /** Border width in px (the keys use 4). */
+    public void setBorderWidth(float width) {
+        stroke.setStrokeWidth(width);
         invalidate();
     }
 
@@ -115,6 +132,25 @@ public class DPad extends View {
         }
 
         // Chevrons (filled triangles) near each edge.
+        if (style == STYLE_LINES) drawLines(c, w, h);
+        else drawArrows(c, w, h);
+
+        if (radius > 0) c.restore();
+        drawBorder(c, w, h);
+    }
+
+    private void drawLines(Canvas c, float w, float h) {
+        float t = Math.max(2f, Math.min(w, h) * 0.03f);
+        float m = stroke.getStrokeWidth() + t * 2f;
+        // Short bars (a quarter of the edge each), centred on their edge, well apart from each other.
+        float x0 = w * 0.375f, x1 = w * 0.625f, y0 = h * 0.375f, y1 = h * 0.625f;
+        c.drawRect(x0, m, x1, m + t, arrow);          // up: along the top
+        c.drawRect(x0, h - m - t, x1, h - m, arrow);  // down: along the bottom
+        c.drawRect(m, y0, m + t, y1, arrow);          // left: along the left edge
+        c.drawRect(w - m - t, y0, w - m, y1, arrow);  // right: along the right edge
+    }
+
+    private void drawArrows(Canvas c, float w, float h) {
         float a = Math.min(w, h) * 0.12f;
         float cx = w / 2f, cy = h / 2f, offY = h * 0.30f, offX = w * 0.30f;
         triangle(c, cx, cy - offY - a, cx - a, cy - offY + a, cx + a, cy - offY + a);
@@ -122,13 +158,13 @@ public class DPad extends View {
         triangle(c, cx - offX - a, cy, cx - offX + a, cy - a, cx - offX + a, cy + a);
         triangle(c, cx + offX + a, cy, cx + offX - a, cy - a, cx + offX - a, cy + a);
 
-        if (radius > 0) c.restore();
-        if (radius > 0) {
-            rect.set(0.5f, 0.5f, w - 0.5f, h - 0.5f);
-            c.drawRoundRect(rect, radius, radius, stroke);
-        } else {
-            c.drawRect(0.5f, 0.5f, w - 0.5f, h - 0.5f, stroke);
-        }
+    }
+
+    private void drawBorder(Canvas c, float w, float h) {
+        float half = stroke.getStrokeWidth() / 2f;
+        rect.set(half, half, w - half, h - half);
+        if (radius > 0) c.drawRoundRect(rect, radius, radius, stroke);
+        else c.drawRect(rect, stroke);
     }
 
     private void triangle(Canvas c, float x1, float y1, float x2, float y2, float x3, float y3) {

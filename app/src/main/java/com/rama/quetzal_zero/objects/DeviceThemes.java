@@ -33,9 +33,9 @@ public final class DeviceThemes {
     private DeviceThemes() {
     }
 
-    public static final int KEY_BG = 0xFF1e1e25;
-    public static final int DEVICE_BG = 0xFF161620;
     public static final int KEY_BORDER = 0xFF101012;
+    public static final int KEY_BG = 0xFF1e1e25;
+    public static final int DEVICE_BG = 0xFF13131a;
 
     private static final Palette[] ALL = {
             new Palette("green_lcd", "Green LCD", DEVICE_BG, 0xFFA2AF55, 0xFF000000, 0xFF5B6430, 0xFF8B1A1A, KEY_BG, 0xFFEEEEEE),

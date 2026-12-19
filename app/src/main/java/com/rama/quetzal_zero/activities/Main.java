@@ -41,8 +41,16 @@ import com.rama.quetzal_zero.managers.PrefsManager;
 import com.rama.quetzal_zero.managers.StatusIcons;
 import com.rama.quetzal_zero.managers.ZoomManager;
 import com.rama.quetzal_zero.widgets.Keyboard;
+import com.rama.quetzal_zero.MediaPlaybackService;
+import com.rama.quetzal_zero.adapters.TrackListAdapter;
+import com.rama.quetzal_zero.helpers.DataTransfer;
+import com.rama.quetzal_zero.helpers.MusicPermissions;
+import com.rama.quetzal_zero.managers.MusicManager;
+import com.rama.quetzal_zero.objects.Track;
 
-public class Main extends BaseActivity implements AppListAdapter.Listener, Keyboard.Listener {
+import java.util.List;
+
+public class Main extends BaseActivity implements AppListAdapter.Listener, Keyboard.Listener, TrackListAdapter.Listener {
     private static final String CURSOR = "_";
 
     private ClockManager clockManager;
@@ -60,9 +68,23 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
             updateLockButton();
         }
     };
-    private enum Mode {HOME, APPS, OPTIONS, RENAME, MENU, DIAL}
+    private enum Mode {HOME, APPS, OPTIONS, RENAME, MENU, DIAL, TUI, TXORI}
 
     private Mode mode = Mode.HOME;
+    /** The apps of the home picker, in order. */
+    private static final int PICK_MAKO = 0, PICK_TXORI = 1, PICK_TUI = 2, PICK_COUNT = 3;
+    private int pickerIndex = PICK_MAKO;
+    private View tuiView;
+    private View txoriView;
+    private ListView trackList;
+    private TrackListAdapter trackAdapter;
+    private TextView tuiQuery;
+    private TextView tuiEmpty;
+    private View appPicker;
+    private View playerBar;
+    private ImageView playerPlay;
+    /** Which app's keyboard is on screen (home / mako / tui / txori); the layout is only re-picked when it changes. */
+    private String keyboardContext = "";
     private View homeView;
     private View appsView;
     private View optionsView;
@@ -108,6 +130,31 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
         appsView = findViewById(R.id.apps_view);
         renameView = findViewById(R.id.rename_view);
         dialView = findViewById(R.id.dial_view);
+        tuiView = findViewById(R.id.tui_view);
+        txoriView = findViewById(R.id.txori_view);
+        tuiQuery = findViewById(R.id.tui_query);
+        tuiEmpty = findViewById(R.id.tui_empty);
+        trackList = findViewById(R.id.track_list);
+        trackAdapter = new TrackListAdapter(this);
+        trackAdapter.setListener(this);
+        trackAdapter.registerDataSetObserver(new DataSetObserver() {
+            @Override
+            public void onChanged() {
+                updateTuiViews();
+            }
+        });
+        trackList.setAdapter(trackAdapter);
+        trackList.setOnItemClickListener((parent, view, position, id) -> onTrackClicked(position));
+        appPicker = findViewById(R.id.app_picker);
+        findViewById(R.id.picker_mako).setOnClickListener(Haptics.onClick(v -> openPicked(PICK_MAKO)));
+        findViewById(R.id.picker_txori).setOnClickListener(Haptics.onClick(v -> openPicked(PICK_TXORI)));
+        findViewById(R.id.picker_tui).setOnClickListener(Haptics.onClick(v -> openPicked(PICK_TUI)));
+        playerBar = findViewById(R.id.player_bar);
+        playerPlay = findViewById(R.id.player_play);
+        findViewById(R.id.player_prev).setOnClickListener(Haptics.onClick(v -> MusicManager.prev()));
+        findViewById(R.id.player_next).setOnClickListener(Haptics.onClick(v -> MusicManager.next()));
+        playerPlay.setOnClickListener(Haptics.onClick(v -> MusicManager.togglePlayPause()));
+        MusicManager.init(this);
         dialInput = findViewById(R.id.dial_input);
         menuView = findViewById(R.id.menu_view);
         menuTitle = findViewById(R.id.menu_title);
@@ -179,6 +226,15 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
         DeviceThemeManager.apply(this, findViewById(R.id.root));
         updateOptionsHighlight();
         SystemBars.setHidden(this, PrefsManager.getInstance(this).isSystemBarHidden());
+        applyKeepAwake();
+        paintPicker();
+        MusicManager.setOnStateChanged(() -> runOnUiThread(this::onMusicChanged));
+        MusicManager.setOnPlaybackError(track -> runOnUiThread(() ->
+                Toast.makeText(this, R.string.toast_playback_failed, Toast.LENGTH_SHORT).show()));
+        if (MusicManager.hasPermission(this) && MusicManager.getAllTracks().isEmpty()) rescanMusic();
+        else trackAdapter.setLibrary(libraryForList());
+        onMusicChanged();
+        if (mode == Mode.MENU) renderMenu(menuAdapter.getHighlighted()); // permissions may have changed
     }
 
     @Override
@@ -198,6 +254,8 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
         menuIndexStack.clear();
         dialText.setLength(0);
         adapter.setQuery("");
+        adapter.setRenameMode(false);
+        trackAdapter.setQuery("");
         showHome();
     }
 
@@ -208,6 +266,8 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
         batteryStatusManager.unregister();
         statusIcons.unregister();
         unregisterProfileReceiver();
+        MusicManager.setOnStateChanged(null);
+        MusicManager.setOnPlaybackError(null);
     }
 
     @Override
@@ -228,6 +288,14 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
                 break;
             case APPS:
                 adapter.setQuery("");
+                adapter.setRenameMode(false);
+                showHome();
+                break;
+            case TUI:
+                trackAdapter.setQuery("");
+                showHome();
+                break;
+            case TXORI:
                 showHome();
                 break;
             default:
@@ -250,6 +318,208 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
         }
         mode = Mode.APPS;
         updateViews();
+    }
+
+    private void showTui() {
+        if (mode != Mode.TUI) {
+            trackAdapter.clearHighlight();
+            trackList.setSelection(0);
+        }
+        mode = Mode.TUI;
+        updateViews();
+        updateTuiViews();
+    }
+
+    private void showTxori() {
+        mode = Mode.TXORI;
+        updateViews();
+    }
+
+    private void openPicked(int index) {
+        pickerIndex = index;
+        paintPicker();
+        switch (index) {
+            case PICK_TXORI:
+                showTxori();
+                break;
+            case PICK_TUI:
+                showTui();
+                break;
+            default:
+                adapter.setQuery("");
+                adapter.setRenameMode(false);
+                showApps();
+                scrollToStart();
+        }
+    }
+
+    /** Picked app = pixel circle in ink colour; the others are dimmed. The icon is cut out in the LCD colour. */
+    @SuppressWarnings("deprecation")
+    private void paintPicker() {
+        DeviceThemes.Palette p = DeviceThemeManager.current(this);
+        int[] holders = {R.id.picker_mako, R.id.picker_txori, R.id.picker_tui};
+        int[] icons = {R.id.picker_mako_icon, R.id.picker_txori_icon, R.id.picker_tui_icon};
+        for (int i = 0; i < PICK_COUNT; i++) {
+            Drawable circle = getResources().getDrawable(R.drawable.px_circle).mutate();
+            circle.setColorFilter(i == pickerIndex ? p.ink : p.dim, PorterDuff.Mode.SRC_IN);
+            findViewById(holders[i]).setBackground(circle);
+            ImageView icon = findViewById(icons[i]);
+            icon.setColorFilter(p.screen, PorterDuff.Mode.SRC_IN);
+        }
+    }
+
+    // ---- keyboards -----------------------------------------------------------------------
+
+    /** Each app has its own keyboard (Settings > Keyboard); it is picked when you enter the app. */
+    private void applyKeyboardForMode() {
+        String app;
+        switch (mode) {
+            case HOME:
+                app = PrefsManager.APP_HOME;
+                break;
+            case APPS:
+            case OPTIONS:
+            case RENAME:
+                app = PrefsManager.APP_MAKO;
+                break;
+            case TUI:
+                app = PrefsManager.APP_TUI;
+                break;
+            case TXORI:
+                app = PrefsManager.APP_TXORI;
+                break;
+            default:
+                return; // menus and the dial screen keep whatever is there
+        }
+        if (app.equals(keyboardContext)) return;
+        keyboardContext = app;
+        keyboard.showLayout(PrefsManager.getInstance(this).getKeyboard(app));
+    }
+
+    private void applyKeepAwake() {
+        if (PrefsManager.getInstance(this).isKeepScreenAwake()) {
+            getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        } else {
+            getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        }
+    }
+
+    // ---- tui (music) ---------------------------------------------------------------------
+
+    /** Order of the music list after a shuffle; null = the normal sorted library. */
+    private List<Track> shuffledOrder;
+
+    private List<Track> libraryForList() {
+        return shuffledOrder != null ? shuffledOrder : MusicManager.getAllTracks();
+    }
+
+    /** Shuffles the list; the song that is playing (if any) goes to the top, like the original tui. */
+    private void shuffleTracks() {
+        List<Track> all = MusicManager.getAllTracks();
+        if (all.isEmpty()) return;
+        MusicManager.restoreTracks(new java.util.ArrayList<>(all));
+        MusicManager.shuffleTracks(PrefsManager.getInstance(this).isKeepTogether());
+        shuffledOrder = new java.util.ArrayList<>(MusicManager.getTracks());
+        trackAdapter.setLibrary(shuffledOrder);
+        trackAdapter.clearHighlight();
+        trackList.setSelection(0);
+    }
+
+    /** Empty / query labels of the music list. */
+    private void updateTuiViews() {
+        boolean hasQuery = trackAdapter.hasQuery();
+        tuiQuery.setVisibility(hasQuery ? View.VISIBLE : View.GONE);
+        tuiQuery.setText(trackAdapter.getQuery() + CURSOR);
+        if (trackAdapter.getCount() > 0) {
+            tuiEmpty.setVisibility(View.GONE);
+        } else {
+            tuiEmpty.setVisibility(View.VISIBLE);
+            tuiEmpty.setText(hasQuery ? R.string.label_no_matches
+                    : MusicManager.hasPermission(this) ? R.string.tui_empty : R.string.tui_no_access);
+        }
+        if (mode == Mode.TUI) updateViews();
+    }
+
+    private void onMusicChanged() {
+        trackAdapter.notifyDataSetChanged();
+        updatePlayerBar();
+        if (mode == Mode.TUI) updateViews();
+    }
+
+    private void updatePlayerBar() {
+        boolean active = MusicManager.isActive();
+        playerBar.setVisibility(active ? View.VISIBLE : View.GONE);
+        if (!active) return;
+        playerPlay.setImageResource(MusicManager.isPlaying() ? R.drawable.px_pause : R.drawable.px_play);
+        DeviceThemes.Palette p = DeviceThemeManager.current(this);
+        playerPlay.setColorFilter(p.ink, PorterDuff.Mode.SRC_IN);
+        ((ImageView) findViewById(R.id.player_prev)).setColorFilter(p.ink, PorterDuff.Mode.SRC_IN);
+        ((ImageView) findViewById(R.id.player_next)).setColorFilter(p.ink, PorterDuff.Mode.SRC_IN);
+    }
+
+    private void rescanMusic() {
+        MusicManager.loadTracks(this, success -> runOnUiThread(() -> {
+            shuffledOrder = null; // a fresh scan is sorted again
+            trackAdapter.setLibrary(MusicManager.getAllTracks());
+            if (mode == Mode.MENU) renderMenu(menuAdapter.getHighlighted());
+        }));
+    }
+
+    /** Plays the track at {@code position} of the (filtered) list. */
+    private void playTrack(int position) {
+        List<Track> shown = trackAdapter.getDisplayed();
+        if (position < 0 || position >= shown.size()) return;
+        Track current = MusicManager.getCurrentTrack();
+        if (MusicManager.isActive() && shown.get(position).equals(current)) {
+            MusicManager.togglePlayPause();
+            return;
+        }
+        MusicManager.setTracks(new java.util.ArrayList<>(shown), position);
+        MediaPlaybackService.start(this);
+    }
+
+    @Override
+    public void onTrackClicked(int position) {
+        trackAdapter.moveHighlight(position - trackAdapter.getHighlighted());
+        playTrack(position);
+    }
+
+    @Override
+    public void onPlayPause() {
+        if (MusicManager.isActive()) MusicManager.togglePlayPause();
+        else if (mode == Mode.TUI) playTrack(Math.max(0, trackAdapter.getHighlighted()));
+    }
+
+    private void moveTrackHighlight(int direction) {
+        int before = trackAdapter.getHighlighted();
+        int position = trackAdapter.moveHighlight(direction);
+        if (position == TrackListAdapter.NO_HIGHLIGHT) return;
+        if (before == TrackListAdapter.NO_HIGHLIGHT || Math.abs(position - before) > 1) trackList.setSelection(position);
+        else trackList.smoothScrollToPosition(position);
+        updateViews();
+    }
+
+    @Override
+    public void onAppRenameRequested(AppsProvider.AppEntry app) {
+        adapter.setRenameMode(false);
+        showRename(app);
+    }
+
+    private void startRenameApps() {
+        menuStack.clear();
+        menuIndexStack.clear();
+        adapter.setQuery("");
+        adapter.setRenameMode(true);
+        showApps();
+        scrollToStart();
+    }
+
+    private void onKeepAwakeChanged() {
+        applyKeepAwake();
+    }
+
+    private void onKeyboardChanged() {
+        keyboardContext = ""; // re-pick on the next home / app view
     }
 
     private void showOptions(AppsProvider.AppEntry app) {
@@ -323,14 +593,20 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
         menuView.setVisibility(mode == Mode.MENU ? View.VISIBLE : View.GONE);
         dialView.setVisibility(mode == Mode.DIAL ? View.VISIBLE : View.GONE);
         renameView.setVisibility(mode == Mode.RENAME ? View.VISIBLE : View.GONE);
-        softLeft.setText(mode == Mode.HOME ? R.string.softkey_apps : R.string.softkey_back);
-        softCenter.setVisibility(mode == Mode.RENAME ? View.VISIBLE : View.INVISIBLE);
+        tuiView.setVisibility(mode == Mode.TUI ? View.VISIBLE : View.GONE);
+        txoriView.setVisibility(mode == Mode.TXORI ? View.VISIBLE : View.GONE);
+        appPicker.setVisibility(mode == Mode.HOME ? View.VISIBLE : View.GONE);
+        softLeft.setText(mode == Mode.HOME ? R.string.softkey_open_app : R.string.softkey_back);
+        softCenter.setVisibility(mode == Mode.HOME ? View.GONE : mode == Mode.RENAME ? View.VISIBLE : View.INVISIBLE);
         int right = R.string.softkey_settings;
-        if (mode == Mode.APPS && adapter.getCount() > 0) right = R.string.softkey_open;
+        if (mode == Mode.APPS && adapter.getCount() > 0) right = adapter.isRenameMode() ? R.string.softkey_rename : R.string.softkey_open;
+        else if (mode == Mode.TUI && trackAdapter.getCount() > 0) right = R.string.softkey_shuffle;
         else if (mode == Mode.RENAME) right = R.string.softkey_save;
         else if (mode == Mode.OPTIONS || mode == Mode.MENU) right = R.string.softkey_select;
         else if (mode == Mode.DIAL) right = R.string.softkey_call;
         softRight.setText(right);
+        applyKeyboardForMode();
+        updatePlayerBar();
     }
 
     private void scrollToStart() {
@@ -376,6 +652,9 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
             DeviceThemeManager.apply(Main.this, findViewById(R.id.root));
             updateOptionsHighlight();
             adapter.refresh();
+            paintPicker();
+            updatePlayerBar();
+            trackAdapter.notifyDataSetChanged();
             renderMenu(menuAdapter.getHighlighted());
         }
 
@@ -393,6 +672,26 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
         @Override
         public void onRotationChanged() {
             applyRotationLock();
+        }
+
+        @Override
+        public void onKeepAwakeChanged() {
+            Main.this.onKeepAwakeChanged();
+        }
+
+        @Override
+        public void onKeyboardChanged() {
+            Main.this.onKeyboardChanged();
+        }
+
+        @Override
+        public void startRenameApps() {
+            Main.this.startRenameApps();
+        }
+
+        @Override
+        public void rescanMusic() {
+            Main.this.rescanMusic();
         }
 
         @Override
@@ -536,6 +835,11 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == MusicPermissions.REQUEST_MEDIA) {
+            rescanMusic();
+            if (mode == Mode.MENU) renderMenu(menuAdapter.getHighlighted());
+            return;
+        }
         if (requestCode != Calls.REQUEST_CODE || pendingCall == null) return;
         String number = pendingCall;
         pendingCall = null;
@@ -544,6 +848,17 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
     }
 
     @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == MusicPermissions.REQUEST_ALL_FILES) rescanMusic();
+        if (DataTransfer.onActivityResult(this, requestCode, resultCode, data)) menuHost.restartLauncher();
+    }
+
+    /**
+     * Numpad digits dial only from the home view (and while dialing); everywhere else the numpad is
+     * just another keyboard and types the number into whatever is open.
+     */
+    @Override
     public void onDialKey(char c) {
         switch (mode) {
             case RENAME:
@@ -551,12 +866,11 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
                 updateRenameInput();
                 break;
             case HOME:
-            case APPS:
             case DIAL:
                 appendDial(c);
                 break;
             default:
-                // Menus and the options screen do not take typing.
+                onChar(c);
         }
     }
 
@@ -582,9 +896,14 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
 
     @Override
     public void onChar(char c) {
-        if (mode == Mode.OPTIONS || mode == Mode.MENU) return;
+        if (mode == Mode.OPTIONS || mode == Mode.MENU || mode == Mode.TXORI) return;
         if (mode == Mode.DIAL) {
             if (isDialChar(c)) appendDial(c);
+            return;
+        }
+        if (mode == Mode.TUI) {
+            trackAdapter.setQuery(trackAdapter.getQuery() + c);
+            trackList.setSelection(0);
             return;
         }
         if (mode == Mode.RENAME) {
@@ -597,7 +916,12 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
 
     @Override
     public void onSpace() {
-        if (mode == Mode.OPTIONS || mode == Mode.MENU || mode == Mode.DIAL) return;
+        if (mode == Mode.OPTIONS || mode == Mode.MENU || mode == Mode.DIAL || mode == Mode.TXORI) return;
+        if (mode == Mode.TUI) {
+            String q = trackAdapter.getQuery();
+            if (!q.isEmpty() && !q.endsWith(" ")) trackAdapter.setQuery(q + " ");
+            return;
+        }
         if (mode == Mode.RENAME) {
             if (renameText.length() == 0 || renameText.charAt(renameText.length() - 1) == ' ') return;
             renameText.append(' ');
@@ -618,7 +942,12 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
 
     @Override
     public void onDelete() {
-        if (mode == Mode.OPTIONS || mode == Mode.MENU) return;
+        if (mode == Mode.OPTIONS || mode == Mode.MENU || mode == Mode.TXORI) return;
+        if (mode == Mode.TUI) {
+            String q = trackAdapter.getQuery();
+            if (!q.isEmpty()) trackAdapter.setQuery(q.substring(0, q.length() - 1));
+            return;
+        }
         if (mode == Mode.DIAL) {
             if (dialText.length() > 0) dialText.setLength(dialText.length() - 1);
             if (dialText.length() == 0) showHome();
@@ -638,7 +967,11 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
 
     @Override
     public void onClear() {
-        if (mode == Mode.OPTIONS || mode == Mode.MENU) return;
+        if (mode == Mode.OPTIONS || mode == Mode.MENU || mode == Mode.TXORI) return;
+        if (mode == Mode.TUI) {
+            trackAdapter.setQuery("");
+            return;
+        }
         if (mode == Mode.DIAL) {
             dialText.setLength(0);
             showHome();
@@ -671,8 +1004,13 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
             case APPS:
                 adapter.launchHighlighted();
                 break;
+            case TUI:
+                playTrack(trackAdapter.getHighlighted());
+                break;
+            case TXORI:
+                break;
             default:
-                showApps();
+                openPicked(pickerIndex);
         }
     }
 
@@ -727,6 +1065,34 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
             }
             return;
         }
+        if (mode == Mode.HOME) {
+            // The home view is the app picker: left / right choose, up / down / enter open.
+            if (direction == Keyboard.LEFT || direction == Keyboard.RIGHT) {
+                pickerIndex = (pickerIndex + (direction == Keyboard.LEFT ? -1 : 1) + PICK_COUNT) % PICK_COUNT;
+                paintPicker();
+            } else {
+                openPicked(pickerIndex);
+            }
+            return;
+        }
+        if (mode == Mode.TXORI) {
+            if (direction == Keyboard.LEFT) onBackPressed();
+            return;
+        }
+        if (mode == Mode.TUI) {
+            switch (direction) {
+                case Keyboard.LEFT:
+                    if (trackAdapter.hasQuery()) onDelete(); // erase while typing, otherwise previous track
+                    else if (MusicManager.isActive()) MusicManager.prev();
+                    break;
+                case Keyboard.RIGHT:
+                    if (MusicManager.isActive()) MusicManager.next();
+                    break;
+                default:
+                    moveTrackHighlight(direction == Keyboard.UP ? -1 : 1);
+            }
+            return;
+        }
         switch (direction) {
             case Keyboard.LEFT:
                 // Erase while there is a query to edit, otherwise go back.
@@ -737,7 +1103,6 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
                 onEnter();
                 return;
             default:
-                if (mode != Mode.APPS) showApps();
                 int before = adapter.getHighlighted();
                 int position = adapter.moveHighlight(direction == Keyboard.UP ? -1 : 1);
                 if (position == AppListAdapter.NO_HIGHLIGHT) break;
@@ -751,9 +1116,7 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
     public void onOptionA() {
         switch (mode) {
             case HOME:
-                adapter.setQuery("");
-                showApps();
-                scrollToStart();
+                openPicked(pickerIndex);
                 break;
             default:
                 onBackPressed();
@@ -773,6 +1136,8 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
             placeCall();
         } else if (mode == Mode.APPS && adapter.launchHighlighted()) {
             // opened the highlighted app
+        } else if (mode == Mode.TUI && trackAdapter.getCount() > 0) {
+            shuffleTracks();
         } else {
             openSettings();
         }

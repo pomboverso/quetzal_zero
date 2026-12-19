@@ -31,10 +31,44 @@
                 android:singleLine="true"
                 android:textSize="@dimen/small" />
 
-            <TextView
-                android:id="@+id/status_battery"
+            <!-- Player controls (tui): on the same line as the status icons while a track is loaded. -->
+            <LinearLayout
+                android:id="@+id/player_bar"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_weight="2"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:paddingRight="@dimen/space_between_elements"
+                android:visibility="invisible">
+
+                <ImageView
+                    android:id="@+id/player_prev"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:src="@drawable/px_prev" />
+
+                <ImageView
+                    android:id="@+id/player_play"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_marginLeft="@dimen/space_between_elements"
+                    android:layout_marginRight="@dimen/space_between_elements"
+                    android:src="@drawable/px_play" />
+
+                <ImageView
+                    android:id="@+id/player_next"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:src="@drawable/px_next" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/status_battery"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="end"
                 android:singleLine="true"
                 android:textSize="@dimen/small" />
         </LinearLayout>
@@ -121,6 +155,60 @@
                 android:padding="@dimen/space_between_elements"
                 android:text="@string/label_no_matches"
                 android:visibility="gone" />
+        </LinearLayout>
+
+        <!-- Tui: the music list. -->
+        <LinearLayout
+            android:id="@+id/tui_view"
+            style="@style/VerticalList"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:padding="@dimen/space_between_elements"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/tui_query"
+                style="@style/Text"
+                android:ellipsize="start"
+                android:layout_marginBottom="@dimen/space_between_elements"
+                android:padding="@dimen/space_between_elements"
+                android:singleLine="true"
+                android:visibility="gone" />
+
+            <ListView
+                android:id="@+id/track_list"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:background="@android:color/transparent"
+                android:cacheColorHint="@android:color/transparent"
+                android:divider="@null"
+                android:dividerHeight="0dp"
+                android:fadingEdge="none"
+                android:overScrollMode="never"
+                android:scrollbars="none" />
+
+            <TextView
+                android:id="@+id/tui_empty"
+                style="@style/Text_Center"
+                android:padding="@dimen/space_between_elements"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <!-- Txori: provided later. -->
+        <LinearLayout
+            android:id="@+id/txori_view"
+            style="@style/VerticalList"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:padding="@dimen/space_between_elements"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/txori_text"
+                style="@style/Text_Center"
+                android:text="@string/txori_soon" />
         </LinearLayout>
 
         <!-- Options view (long press on an app): title = app name, then the actions. -->
@@ -272,6 +360,62 @@
                 android:padding="@dimen/space_between_elements"
                 android:text="@string/softkey_reset"
                 android:visibility="invisible" />
+
+            <!-- Home: the apps you can pick (left / right to choose, up / down / enter to open). -->
+            <LinearLayout
+                android:id="@+id/app_picker"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <FrameLayout
+                    android:id="@+id/picker_mako"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:layout_marginLeft="@dimen/space_between_elements_small"
+                    android:layout_marginRight="@dimen/space_between_elements_small">
+
+                    <ImageView
+                        android:id="@+id/picker_mako_icon"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:scaleType="fitXY"
+                        android:src="@drawable/ic_mako" />
+                </FrameLayout>
+
+                <FrameLayout
+                    android:id="@+id/picker_txori"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:layout_marginLeft="@dimen/space_between_elements_small"
+                    android:layout_marginRight="@dimen/space_between_elements_small">
+
+                    <ImageView
+                        android:id="@+id/picker_txori_icon"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:scaleType="fitXY"
+                        android:src="@drawable/ic_txori" />
+                </FrameLayout>
+
+                <FrameLayout
+                    android:id="@+id/picker_tui"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:layout_marginLeft="@dimen/space_between_elements_small"
+                    android:layout_marginRight="@dimen/space_between_elements_small">
+
+                    <ImageView
+                        android:id="@+id/picker_tui_icon"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:scaleType="fitXY"
+                        android:src="@drawable/ic_tui" />
+                </FrameLayout>
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/soft_right"
