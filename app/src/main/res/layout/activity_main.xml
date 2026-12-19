@@ -194,8 +194,7 @@
                 android:padding="@dimen/space_between_elements"
                 android:visibility="gone" />
         </LinearLayout>
-
-        <!-- Txori: stopwatch and timer, drawn by TxoriController. -->
+        
         <LinearLayout
             android:id="@+id/txori_view"
             style="@style/VerticalList"
@@ -211,6 +210,14 @@
                 android:paddingBottom="@dimen/space_between_elements"
                 android:singleLine="true" />
 
+
+            <TextView
+                android:id="@+id/txori_input"
+                style="@style/Text"
+                android:layout_marginBottom="@dimen/space_between_elements"
+                android:padding="@dimen/space_between_elements"
+                android:singleLine="true"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/txori_big"

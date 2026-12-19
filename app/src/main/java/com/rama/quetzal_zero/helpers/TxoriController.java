@@ -13,6 +13,7 @@ import android.widget.Toast;
 
 import com.rama.quetzal_zero.R;
 import com.rama.quetzal_zero.adapters.TxoriRowAdapter;
+import com.rama.quetzal_zero.managers.DeviceThemeManager;
 import com.rama.quetzal_zero.managers.NotifyManager;
 import com.rama.quetzal_zero.managers.PrefsManager;
 import com.rama.quetzal_zero.managers.SoundManager;
@@ -43,7 +44,7 @@ public class TxoriController {
     private final PrefsManager prefs;
     private final Handler handler = new Handler();
 
-    private final TextView tabs, big, sub;
+    private final TextView tabs, big, sub, input;
     private final ListView listView;
     private final TxoriRowAdapter rows;
 
@@ -86,13 +87,16 @@ public class TxoriController {
     private final List<Runnable> actionRuns = new ArrayList<>();
     private final StringBuilder formTime = new StringBuilder();
 
-    /** Paints a light yellow layer over the whole LCD a few times. */
+    /** Alpha of the flash layer: 0xB3 is 70% opacity. */
+    private static final int FLASH_ALPHA = 0xB3000000;
+
+    /** Paints a layer in the theme's highlight color (its ink) over the whole LCD a few times. */
     private final Runnable flash = new Runnable() {
         @Override
         public void run() {
             final View lcd = activity.findViewById(R.id.screen);
             if (Build.VERSION.SDK_INT < 23) return;
-            final ColorDrawable yellow = new ColorDrawable(activity.getColor(R.color.txori_flash));
+            final ColorDrawable yellow = new ColorDrawable((DeviceThemeManager.current(activity).ink & 0x00FFFFFF) | FLASH_ALPHA);
             for (int i = 0; i < 6; i++) {
                 final boolean on = i % 2 == 0;
                 handler.postDelayed(() -> lcd.setForeground(on ? yellow : null), i * 150L);
@@ -107,6 +111,7 @@ public class TxoriController {
         SoundManager.init();
 
         tabs = activity.findViewById(R.id.txori_tabs);
+        input = activity.findViewById(R.id.txori_input);
         big = activity.findViewById(R.id.txori_big);
         sub = activity.findViewById(R.id.txori_sub);
         listView = activity.findViewById(R.id.txori_list);
@@ -225,6 +230,7 @@ public class TxoriController {
 
     public void refreshTheme() {
         rows.notifyDataSetChanged();
+        render();
     }
 
     // ---- rendering -----------------------------------------------------------------------
@@ -238,6 +244,7 @@ public class TxoriController {
             renderActions();
             return;
         }
+        input.setVisibility(View.GONE);
         tabs.setText("<  " + activity.getString(TAB_NAMES[tab]) + "  >");
         if (tab == TAB_WATCH) {
             setBig(Hms.stopwatch(watchElapsed()));
@@ -254,6 +261,7 @@ public class TxoriController {
     }
 
     private void renderActions() {
+        input.setVisibility(View.GONE);
         tabs.setText(activity.getString(R.string.softkey_options));
         big.setVisibility(View.GONE);
         sub.setVisibility(View.GONE);
@@ -264,14 +272,14 @@ public class TxoriController {
         notifyChanged();
     }
 
+    /** The time input: the same outlined edit box as the queries in tui and mako. */
     private void renderForm() {
         tabs.setText(activity.getString(R.string.txori_form_set_time));
+        listView.setVisibility(View.GONE);
         big.setVisibility(View.GONE);
-        sub.setVisibility(View.GONE);
-        List<TxoriRowAdapter.Row> out = new ArrayList<>();
-        out.add(new TxoriRowAdapter.Row("", activity.getString(R.string.txori_field_time), Hms.display(formTime.toString()), false));
-        showList(out);
-        rows.setHighlighted(0);
+        input.setText(Hms.display(formTime.toString()) + "_");
+        input.setVisibility(View.VISIBLE);
+        setSub(activity.getString(R.string.txori_form_time_hint));
         notifyChanged();
     }
 

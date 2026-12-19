@@ -56,6 +56,10 @@ public final class DeviceThemeManager {
         dial.setTextColor(p.ink);
         dial.setBackground(border(p.screen, p.ink));
 
+        TextView txoriInput = root.findViewById(R.id.txori_input);
+        txoriInput.setTextColor(p.ink);
+        txoriInput.setBackground(border(p.screen, p.ink));
+
         TextView rename = root.findViewById(R.id.rename_input);
         rename.setTextColor(p.ink);
         rename.setBackground(border(p.screen, p.ink));

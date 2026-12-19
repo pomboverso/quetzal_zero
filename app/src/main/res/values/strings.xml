@@ -64,7 +64,7 @@
     <string name="txori_action_set_time">Set time</string>
     <string name="txori_action_reset">Reset</string>
     <string name="txori_form_set_time">Set time</string>
-    <string name="txori_field_time">Time</string>
+    <string name="txori_form_time_hint">Type the time, delete to erase</string>
     <string name="txori_toast_timer_saved">Time saved</string>
     <string name="txori_notif_channel">Running clock</string>
     <string name="txori_notif_timer">Timer</string>
