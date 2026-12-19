@@ -1,47 +1,59 @@
 # Quetzal Zero
 
-**Launcher that gets out of the way.**
+**Keypad-driven launcher.**
 
 | Home | Settings | About |
 | - | - | - |
 | ![Home](./fastlane/metadata/android/en-US/images/phoneScreenshots/1.png) | ![Settings](./fastlane/metadata/android/en-US/images/phoneScreenshots/2.png) | ![About](./fastlane/metadata/android/en-US/images/phoneScreenshots/3.png) |
 
-Designed to support Android API 5 (Android 2.0) through the latest Android versions, with a focus on broad compatibility and long-term stability.
+A launcher that gets out of the way, inspired by old feature phones: an LCD screen on top, a keypad below. It comes with two small tools built in, and you can ignore them if you only want the launcher.
 
-> This app prioritizes stability. It has already reached maturity and is no longer accepting pull requests.
+---
+
+## Apps
+
+Pick one on the home screen with left / right, then press up, down or enter (or the **Open** soft key).
+
+- **Mako**: the launcher. Type on the keypad to filter your apps, rename them, and see their size and API level in the list.
+- **Tui**: a music player. Browse by folder, search by typing, shuffle, and control playback from the status strip at the top.
+- **Txori**: a stopwatch and a timer. Both keep running in the background with an ongoing notification.
 
 ---
 
 ## Usage
 
-- Open Settings: Long-press an empty area of the App List.
-- Switch lists: Click the clock to alternate between the two lists. The first displays your custom app list; the second organizes apps by permissions.
-
-### Privacy levels: Numbers indicate an app’s privacy level
-- (0) Uninstalled: The app is not installed on the device.
-- (1) Disabled: The app is installed but disabled.
-- (2) Not running: The app is enabled and can run, but is not currently running.
-- No number: The app is running.
-> Lower numbers indicate a higher level of privacy, from uninstalled (0) to enabled but not running (2).
+- **Home**: the numpad opens the dial screen; in any other view it types digits.
+- **Switch input**: long-press the LCD to cycle between the keyboard, the T9 numpad and the roller. Settings > Keyboard lets you pick one input for every view, or a different one for each app.
+- **Txori**: left / right change between stopwatch and timer. Enter, up, down or a tap on the clock start and pause it. The timer is set from Options > Set time.
+- **Tui**: the right soft key shuffles the list and moves the current song to the top.
 
 ---
 
-## Links
+## Features
 
-- Watch the **[Promo](https://youtu.be/u0R5YNajFHY)** for a quick overview.
-- Join the **[Discord Community](https://discord.gg/zFFupY8PFE)** for support and updates.
+- Three inputs: QWERTY keyboard, T9 numpad with call and hang-up keys, and an iPod-style roller.
+- Device themes, in light and dark, plus random light and random dark.
+- Status strip with airplane, silent, vibrate, do not disturb, alarm, Bluetooth, Wi-Fi and cellular indicators.
+- Phone calls from the dial screen.
+- Export and import of your settings.
+
+---
+
+## Permissions
+
+Calls, Bluetooth, music and notifications are only asked for when you turn them on in **Settings > System**. There is no internet permission, no location and no contacts.
 
 ---
 
 ## Installation
 
 <p>
-  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/rama-io/mako_zero">
-    <img src="https://rama-io.github.io/img/obtainium.svg" alt="Get Mako Zero From Obtainium">
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/rama-io/quetzal_zero">
+    <img src="https://rama-io.github.io/img/obtainium.svg" alt="Get Quetzal Zero From Obtainium">
   </a>
   &nbsp;
-  <a href="https://github.com/rama-io/mako_zero/releases/latest">
-    <img src="https://rama-io.github.io/img/github.svg" alt="Get Mako Zero From GitHub">
+  <a href="https://github.com/rama-io/quetzal_zero/releases/latest">
+    <img src="https://rama-io.github.io/img/github.svg" alt="Get Quetzal Zero From GitHub">
   </a>
 </p>
 
@@ -49,4 +61,4 @@ Designed to support Android API 5 (Android 2.0) through the latest Android versi
 
 ## Acknowledgements
 
-Port of [Mako](https://f-droid.org/en/packages/com.rama.mako/) Inspired by [YAML Launcher](https://f-droid.org/en/packages/eu.ottop.yamlauncher/) and [Pie Launcher](https://f-droid.org/en/packages/de.markusfisch.android.pielauncher/).
+Built on [Mako Zero](https://github.com/rama-io/mako_zero), with [Tui Zero](https://github.com/rama-io/tui_zero) and [Txori Zero](https://github.com/rama-io/txori_zero) brought in as built-in apps.
