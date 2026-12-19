@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tui: the music list. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/tui_view"
+    style="@style/VerticalList"
+    android:layout_height="0dp"
+    android:layout_weight="1"
+    android:padding="@dimen/space_between_elements"
+    android:visibility="gone">
+
+    <TextView
+        android:id="@+id/tui_query"
+        style="@style/Text"
+        android:ellipsize="start"
+        android:layout_marginBottom="@dimen/space_between_elements"
+        android:padding="@dimen/space_between_elements"
+        android:singleLine="true"
+        android:visibility="gone" />
+
+    <ListView
+        android:id="@+id/track_list"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="@android:color/transparent"
+        android:cacheColorHint="@android:color/transparent"
+        android:divider="@null"
+        android:dividerHeight="0dp"
+        android:fadingEdge="none"
+        android:overScrollMode="never"
+        android:scrollbars="none" />
+
+    <TextView
+        android:id="@+id/tui_empty"
+        style="@style/Text_Center"
+        android:padding="@dimen/space_between_elements"
+        android:visibility="gone" />
+</LinearLayout>

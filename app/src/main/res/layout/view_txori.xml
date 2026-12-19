@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Txori: stopwatch and timer, drawn by TxoriController. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/txori_view"
+    style="@style/VerticalList"
+    android:gravity="center_vertical"
+    android:layout_height="0dp"
+    android:layout_weight="1"
+    android:padding="@dimen/space_between_elements"
+    android:visibility="gone">
+
+    <TextView
+        android:id="@+id/txori_tabs"
+        style="@style/Text_Center"
+        android:paddingBottom="@dimen/space_between_elements"
+        android:singleLine="true" />
+
+
+    <TextView
+        android:id="@+id/txori_input"
+        style="@style/Text"
+        android:layout_marginBottom="@dimen/space_between_elements"
+        android:padding="@dimen/space_between_elements"
+        android:singleLine="true"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/txori_big"
+        style="@style/H1"
+        android:gravity="center"
+        android:layout_weight="1"
+        android:singleLine="true"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/txori_sub"
+        style="@style/Text_Center"
+        android:paddingBottom="@dimen/space_between_elements"
+        android:visibility="gone" />
+
+    <ListView
+        android:id="@+id/txori_list"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="@android:color/transparent"
+        android:cacheColorHint="@android:color/transparent"
+        android:divider="@null"
+        android:dividerHeight="0dp"
+        android:fadingEdge="none"
+        android:overScrollMode="never"
+        android:scrollbars="none" />
+</LinearLayout>

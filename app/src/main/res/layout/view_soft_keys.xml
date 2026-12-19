@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Soft key labels: option_a (left), option_c (middle, only in some views), option_b (right). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" style="@style/HorizontalList">
+
+    <TextView
+        android:id="@+id/soft_left"
+        style="@style/Text"
+        android:layout_width="wrap_content"
+        android:padding="@dimen/space_between_elements"
+        android:text="@string/softkey_apps" />
+
+    <TextView
+        android:id="@+id/soft_center"
+        style="@style/Text"
+        android:layout_width="0dp"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:padding="@dimen/space_between_elements"
+        android:text="@string/softkey_reset"
+        android:visibility="invisible" />
+
+    <!-- Home: the apps you can pick (left / right to choose, up / down / enter to open). -->
+    <LinearLayout
+        android:id="@+id/app_picker"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <FrameLayout
+            android:id="@+id/picker_mako"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginLeft="@dimen/space_between_elements_small"
+            android:layout_marginRight="@dimen/space_between_elements_small">
+
+            <ImageView
+                android:id="@+id/picker_mako_icon"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="fitXY"
+                android:src="@drawable/ic_mako" />
+        </FrameLayout>
+
+        <FrameLayout
+            android:id="@+id/picker_txori"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginLeft="@dimen/space_between_elements_small"
+            android:layout_marginRight="@dimen/space_between_elements_small">
+
+            <ImageView
+                android:id="@+id/picker_txori_icon"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="fitXY"
+                android:src="@drawable/ic_txori" />
+        </FrameLayout>
+
+        <FrameLayout
+            android:id="@+id/picker_tui"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginLeft="@dimen/space_between_elements_small"
+            android:layout_marginRight="@dimen/space_between_elements_small">
+
+            <ImageView
+                android:id="@+id/picker_tui_icon"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="fitXY"
+                android:src="@drawable/ic_tui" />
+        </FrameLayout>
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/soft_right"
+        style="@style/Text"
+        android:layout_width="wrap_content"
+        android:padding="@dimen/space_between_elements"
+        android:text="@string/softkey_settings" />
+</LinearLayout>

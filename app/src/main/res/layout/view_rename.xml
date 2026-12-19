@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rename view: title + bordered input, typed with the keypad. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/rename_view"
+    style="@style/VerticalList"
+    android:layout_height="0dp"
+    android:layout_weight="1"
+    android:padding="@dimen/space_between_elements"
+    android:visibility="gone">
+
+    <TextView
+        android:id="@+id/rename_title"
+        style="@style/H2"
+        android:text="@string/header_rename_app" />
+
+    <View style="@style/SeparatorListVertical" />
+
+    <TextView
+        android:id="@+id/rename_input"
+        style="@style/Text"
+        android:ellipsize="start"
+        android:padding="@dimen/space_between_elements"
+        android:singleLine="true" />
+</LinearLayout>

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Options view (long press on an app): title = app name, then the actions. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/options_view"
+    style="@style/VerticalList"
+    android:layout_height="0dp"
+    android:layout_weight="1"
+    android:padding="@dimen/space_between_elements"
+    android:visibility="gone">
+
+    <TextView
+        android:id="@+id/options_title"
+        style="@style/H2"
+        android:ellipsize="end"
+        android:singleLine="true" />
+
+    <View style="@style/SeparatorListVertical" />
+
+    <TextView
+        android:id="@+id/option_rename"
+        style="@style/Text"
+        android:padding="@dimen/space_between_elements"
+        android:text="@string/option_rename_app" />
+
+    <TextView
+        android:id="@+id/option_app_settings"
+        style="@style/Text"
+        android:padding="@dimen/space_between_elements"
+        android:text="@string/option_open_app_settings" />
+</LinearLayout>

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status strip: what the system bar used to show (so the system bar can be hidden). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/status_strip"
+    style="@style/HorizontalList"
+    android:paddingBottom="@dimen/space_between_elements_small">
+
+    <TextView
+        android:id="@+id/status_icons"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:singleLine="true"
+        android:textSize="@dimen/small" />
+
+    <!-- Player controls (tui): on the same line as the status icons while a track is loaded. -->
+    <LinearLayout
+        android:id="@+id/player_bar"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_weight="2"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:paddingRight="@dimen/space_between_elements"
+        android:visibility="invisible">
+
+        <ImageView
+            android:id="@+id/player_prev"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:src="@drawable/px_prev" />
+
+        <ImageView
+            android:id="@+id/player_play"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:layout_marginLeft="@dimen/space_between_elements"
+            android:layout_marginRight="@dimen/space_between_elements"
+            android:src="@drawable/px_play" />
+
+        <ImageView
+            android:id="@+id/player_next"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:src="@drawable/px_next" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/status_battery"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:gravity="end"
+        android:singleLine="true"
+        android:textSize="@dimen/small" />
+</LinearLayout>

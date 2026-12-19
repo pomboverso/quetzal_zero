@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Menu view: Settings and About (title + list), navigated with the pad. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/menu_view"
+    style="@style/VerticalList"
+    android:layout_height="0dp"
+    android:layout_weight="1"
+    android:visibility="gone">
+
+    <TextView
+        android:id="@+id/menu_title"
+        style="@style/H2"
+        android:padding="@dimen/space_between_elements"
+        android:singleLine="true" />
+
+    <!-- About: the logo stays here while the list below scrolls. Replaces the title. -->
+    <LinearLayout
+        android:id="@+id/menu_logo_holder"
+        style="@style/BlockFlow"
+        android:gravity="center_horizontal"
+        android:orientation="horizontal"
+        android:padding="@dimen/space_between_elements"
+        android:visibility="gone">
+
+        <FrameLayout
+            android:id="@+id/menu_logo_circle"
+            android:layout_width="108dp"
+            android:layout_height="108dp">
+
+            <ImageView
+                android:id="@+id/menu_logo"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="fitXY" />
+        </FrameLayout>
+    </LinearLayout>
+
+    <ListView
+        android:id="@+id/menu_list"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="@android:color/transparent"
+        android:cacheColorHint="@android:color/transparent"
+        android:divider="@null"
+        android:dividerHeight="0dp"
+        android:fadingEdge="none"
+        android:overScrollMode="never"
+        android:scrollbars="none" />
+</LinearLayout>
