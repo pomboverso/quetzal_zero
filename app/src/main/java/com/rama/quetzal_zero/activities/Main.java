@@ -35,6 +35,7 @@ import com.rama.quetzal_zero.managers.AppsProvider;
 import com.rama.quetzal_zero.managers.BatteryStatusManager;
 import com.rama.quetzal_zero.managers.ClockManager;
 import com.rama.quetzal_zero.managers.DeviceThemeManager;
+import com.rama.quetzal_zero.helpers.Calls;
 import com.rama.quetzal_zero.managers.FontManager;
 import com.rama.quetzal_zero.managers.PrefsManager;
 import com.rama.quetzal_zero.managers.StatusIcons;
@@ -59,7 +60,7 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
             updateLockButton();
         }
     };
-    private enum Mode {HOME, APPS, OPTIONS, RENAME, MENU}
+    private enum Mode {HOME, APPS, OPTIONS, RENAME, MENU, DIAL}
 
     private Mode mode = Mode.HOME;
     private View homeView;
@@ -77,6 +78,11 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
     private TextView softRight;
     private ListView appList;
     private StatusIcons statusIcons;
+    private View dialView;
+    private TextView dialInput;
+    private Keyboard keyboard;
+    private String pendingCall;
+    private final StringBuilder dialText = new StringBuilder();
     private View menuView;
     private TextView menuTitle;
     private ListView menuList;
@@ -101,6 +107,8 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
         homeView = findViewById(R.id.home_view);
         appsView = findViewById(R.id.apps_view);
         renameView = findViewById(R.id.rename_view);
+        dialView = findViewById(R.id.dial_view);
+        dialInput = findViewById(R.id.dial_input);
         menuView = findViewById(R.id.menu_view);
         menuTitle = findViewById(R.id.menu_title);
         menuList = findViewById(R.id.menu_list);
@@ -147,7 +155,13 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
         softLeft.setOnClickListener(Haptics.onClick(v -> onOptionA()));
         softCenter.setOnClickListener(Haptics.onClick(v -> onOptionC()));
         softRight.setOnClickListener(Haptics.onClick(v -> onOptionB()));
-        ((Keyboard) findViewById(R.id.keyboard)).setListener(this);
+        keyboard = findViewById(R.id.keyboard);
+        keyboard.setListener(this);
+        // Long press anywhere on the LCD (that is not an app row or a soft key) switches keyboard layout.
+        findViewById(R.id.screen).setOnLongClickListener(v -> {
+            keyboard.toggleLayout();
+            return true;
+        });
 
         showHome();
     }
@@ -182,6 +196,7 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
         optionsTarget = null;
         menuStack.clear();
         menuIndexStack.clear();
+        dialText.setLength(0);
         adapter.setQuery("");
         showHome();
     }
@@ -207,6 +222,10 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
             case MENU:
                 menuBack();
                 break;
+            case DIAL:
+                dialText.setLength(0);
+                showHome();
+                break;
             case APPS:
                 adapter.setQuery("");
                 showHome();
@@ -224,6 +243,11 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
     }
 
     private void showApps() {
+        // Arriving from home / dial: start on the first row, highlighted.
+        if (mode == Mode.HOME || mode == Mode.DIAL) {
+            adapter.clearHighlight();
+            appList.setSelection(0);
+        }
         mode = Mode.APPS;
         updateViews();
     }
@@ -297,12 +321,15 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
         appsView.setVisibility(mode == Mode.APPS ? View.VISIBLE : View.GONE);
         optionsView.setVisibility(mode == Mode.OPTIONS ? View.VISIBLE : View.GONE);
         menuView.setVisibility(mode == Mode.MENU ? View.VISIBLE : View.GONE);
+        dialView.setVisibility(mode == Mode.DIAL ? View.VISIBLE : View.GONE);
         renameView.setVisibility(mode == Mode.RENAME ? View.VISIBLE : View.GONE);
         softLeft.setText(mode == Mode.HOME ? R.string.softkey_apps : R.string.softkey_back);
         softCenter.setVisibility(mode == Mode.RENAME ? View.VISIBLE : View.INVISIBLE);
         int right = R.string.softkey_settings;
-        if (mode == Mode.RENAME) right = R.string.softkey_save;
+        if (mode == Mode.APPS && adapter.getCount() > 0) right = R.string.softkey_open;
+        else if (mode == Mode.RENAME) right = R.string.softkey_save;
         else if (mode == Mode.OPTIONS || mode == Mode.MENU) right = R.string.softkey_select;
+        else if (mode == Mode.DIAL) right = R.string.softkey_call;
         softRight.setText(right);
     }
 
@@ -317,6 +344,7 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
         queryView.setVisibility(hasQuery ? View.VISIBLE : View.GONE);
         queryView.setText(adapter.getQuery() + CURSOR);
         emptyText.setVisibility(hasQuery && adapter.getCount() == 0 ? View.VISIBLE : View.GONE);
+        if (mode == Mode.APPS) updateViews();
     }
 
     private void updateRenameInput() {
@@ -463,11 +491,102 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
         showOptions(app);
     }
 
+    // ---- dialing -------------------------------------------------------------------------
+
+    private void updateDialInput() {
+        dialInput.setText(dialText.toString() + CURSOR);
+    }
+
+    private static boolean isDialChar(char c) {
+        return (c >= '0' && c <= '9') || c == '*' || c == '#' || c == '+';
+    }
+
+    private void appendDial(char c) {
+        dialText.append(c);
+        updateDialInput();
+        mode = Mode.DIAL;
+        updateViews();
+    }
+
+    /**
+     * Places the call straight away (asks for the phone permissions the first time; if they are
+     * refused the system dialer opens with the number filled in instead).
+     */
+    private void placeCall() {
+        if (dialText.length() == 0) return;
+        String number = dialText.toString();
+        dialText.setLength(0);
+        showHome();
+        if (!Calls.canCall(this) && Build.VERSION.SDK_INT >= 23) {
+            pendingCall = number;
+            requestPermissions(Calls.permissions(), Calls.REQUEST_CODE);
+            return;
+        }
+        dial(number);
+    }
+
+    private void dial(String number) {
+        try {
+            Calls.place(this, number);
+        } catch (Exception e) {
+            Toast.makeText(this, R.string.toast_unable_to_call, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != Calls.REQUEST_CODE || pendingCall == null) return;
+        String number = pendingCall;
+        pendingCall = null;
+        dial(number); // ACTION_CALL when granted, otherwise the system dialer
+        statusIcons.register();
+    }
+
+    @Override
+    public void onDialKey(char c) {
+        switch (mode) {
+            case RENAME:
+                renameText.append(c);
+                updateRenameInput();
+                break;
+            case HOME:
+            case APPS:
+            case DIAL:
+                appendDial(c);
+                break;
+            default:
+                // Menus and the options screen do not take typing.
+        }
+    }
+
+    @Override
+    public void onCall() {
+        if (mode == Mode.DIAL) placeCall();
+    }
+
+    /** The red key: drops whatever you are doing and goes back to the home view, like on old phones. */
+    @Override
+    public void onEndCall() {
+        if (Calls.endCall(this)) return; // hung up an ongoing call
+        renameTarget = null;
+        optionsTarget = null;
+        menuStack.clear();
+        menuIndexStack.clear();
+        dialText.setLength(0);
+        adapter.setQuery("");
+        showHome();
+    }
+
     // ---- keyboard ------------------------------------------------------------------------
 
     @Override
     public void onChar(char c) {
         if (mode == Mode.OPTIONS || mode == Mode.MENU) return;
+        if (mode == Mode.DIAL) {
+            if (isDialChar(c)) appendDial(c);
+            return;
+        }
         if (mode == Mode.RENAME) {
             renameText.append(c);
             updateRenameInput();
@@ -478,7 +597,7 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
 
     @Override
     public void onSpace() {
-        if (mode == Mode.OPTIONS || mode == Mode.MENU) return;
+        if (mode == Mode.OPTIONS || mode == Mode.MENU || mode == Mode.DIAL) return;
         if (mode == Mode.RENAME) {
             if (renameText.length() == 0 || renameText.charAt(renameText.length() - 1) == ' ') return;
             renameText.append(' ');
@@ -500,6 +619,12 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
     @Override
     public void onDelete() {
         if (mode == Mode.OPTIONS || mode == Mode.MENU) return;
+        if (mode == Mode.DIAL) {
+            if (dialText.length() > 0) dialText.setLength(dialText.length() - 1);
+            if (dialText.length() == 0) showHome();
+            else updateDialInput();
+            return;
+        }
         if (mode == Mode.RENAME) {
             if (renameText.length() > 0) renameText.setLength(renameText.length() - 1);
             updateRenameInput();
@@ -514,6 +639,11 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
     @Override
     public void onClear() {
         if (mode == Mode.OPTIONS || mode == Mode.MENU) return;
+        if (mode == Mode.DIAL) {
+            dialText.setLength(0);
+            showHome();
+            return;
+        }
         if (mode == Mode.RENAME) {
             renameText.setLength(0);
             updateRenameInput();
@@ -535,6 +665,9 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
             case MENU:
                 menuActivate(0);
                 break;
+            case DIAL:
+                placeCall();
+                break;
             case APPS:
                 adapter.launchHighlighted();
                 break;
@@ -545,6 +678,11 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
 
     @Override
     public void onArrow(int direction) {
+        if (mode == Mode.DIAL) {
+            if (direction == Keyboard.LEFT) onDelete(); // the left arrow erases while typing
+            else if (direction == Keyboard.RIGHT) placeCall();
+            return;
+        }
         if (mode == Mode.MENU) {
             SettingsMenus.Item item = menuAdapter.getHighlightedItem();
             boolean stepper = item != null && item.type == SettingsMenus.Item.Type.STEPPER;
@@ -631,6 +769,10 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
             activateOption(optionsIndex);
         } else if (mode == Mode.MENU) {
             menuActivate(0);
+        } else if (mode == Mode.DIAL) {
+            placeCall();
+        } else if (mode == Mode.APPS && adapter.launchHighlighted()) {
+            // opened the highlighted app
         } else {
             openSettings();
         }
@@ -710,7 +852,7 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
         int u = event.getUnicodeChar();
         if (u <= 0 || u > 0xFFFF) return 0; // 0 = no char, negative = dead-key accent
         char c = Character.toLowerCase((char) u);
-        if (Character.isLetterOrDigit(c) || c == '.' || c == ',' || c == '-' || c == '\'') return c;
+        if (Character.isLetterOrDigit(c) || c == '.' || c == ',' || c == '-' || c == '\'' || c == '*' || c == '#' || c == '+') return c;
         return 0;
     }
 

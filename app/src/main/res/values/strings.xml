@@ -35,6 +35,7 @@
 
 
     <string name="softkey_apps">Apps</string>
+    <string name="softkey_open">Open</string>
     <string name="softkey_settings">Settings</string>
     <string name="softkey_back">Back</string>
     <string name="softkey_save">Save</string>
@@ -46,6 +47,13 @@
     <string name="key_delete">⌫</string>
     <string name="key_space">SPACE</string>
     <string name="key_enter">↵</string>
+    <string name="key_numpad" translatable="false">123</string>
+    <string name="key_abc" translatable="false">ABC</string>
+    <string name="key_call">CALL</string>
+    <string name="key_end">END</string>
+    <string name="softkey_call">Call</string>
+    <string name="header_dial">Dial number</string>
+    <string name="toast_unable_to_call">Unable to place the call</string>
     <string name="label_no_matches">No matches</string>
 
 </resources>

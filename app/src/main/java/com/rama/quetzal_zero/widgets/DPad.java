@@ -5,6 +5,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.RectF;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
@@ -29,15 +30,23 @@ public class DPad extends View {
     private int pressedBg = Color.DKGRAY;
     private int pressedZone = 0; // 0 = none
     private OnDirection listener;
+    private float radius = 0f;
+    private final Path clip = new Path();
+    private final RectF rect = new RectF();
 
     public DPad(Context context) {
         super(context);
         stroke.setStyle(Paint.Style.STROKE);
-        stroke.setStrokeWidth(1f);
+        stroke.setStrokeWidth(10f);
         stroke.setColor(DeviceThemes.KEY_BORDER);
         fill.setStyle(Paint.Style.FILL);
         arrow.setStyle(Paint.Style.FILL);
         setClickable(true);
+    }
+
+    public void setCornerRadius(float radiusPx) {
+        radius = radiusPx;
+        invalidate();
     }
 
     public void setOnDirection(OnDirection listener) {
@@ -80,6 +89,13 @@ public class DPad extends View {
     @Override
     protected void onDraw(Canvas c) {
         float w = getWidth(), h = getHeight();
+        if (radius > 0) {
+            rect.set(0, 0, w, h);
+            clip.reset();
+            clip.addRoundRect(rect, radius, radius, Path.Direction.CW);
+            c.save();
+            c.clipPath(clip);
+        }
         fill.setColor(keyBg);
         c.drawRect(0, 0, w, h, fill);
 
@@ -106,7 +122,13 @@ public class DPad extends View {
         triangle(c, cx - offX - a, cy, cx - offX + a, cy - a, cx - offX + a, cy + a);
         triangle(c, cx + offX + a, cy, cx + offX - a, cy - a, cx + offX - a, cy + a);
 
-        c.drawRect(0.5f, 0.5f, w - 0.5f, h - 0.5f, stroke);
+        if (radius > 0) c.restore();
+        if (radius > 0) {
+            rect.set(0.5f, 0.5f, w - 0.5f, h - 0.5f);
+            c.drawRoundRect(rect, radius, radius, stroke);
+        } else {
+            c.drawRect(0.5f, 0.5f, w - 0.5f, h - 0.5f, stroke);
+        }
     }
 
     private void triangle(Canvas c, float x1, float y1, float x2, float y2, float x3, float y3) {

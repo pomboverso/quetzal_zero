@@ -97,7 +97,7 @@ public class AppListAdapter extends BaseAdapter {
         String normalized = newQuery == null ? "" : newQuery;
         if (normalized.equals(query)) return;
         query = normalized;
-        highlighted = hasQuery() ? 0 : NO_HIGHLIGHT;
+        highlighted = 0;
         refresh();
     }
 
@@ -160,8 +160,9 @@ public class AppListAdapter extends BaseAdapter {
         return highlighted;
     }
 
+    /** Puts the highlight back on the first row (there is always one while the list has rows). */
     public void clearHighlight() {
-        highlighted = NO_HIGHLIGHT;
+        highlighted = items.isEmpty() ? NO_HIGHLIGHT : 0;
         notifyDataSetChanged();
     }
 
@@ -175,6 +176,8 @@ public class AppListAdapter extends BaseAdapter {
     private void clampHighlight() {
         if (items.isEmpty()) {
             highlighted = NO_HIGHLIGHT;
+        } else if (highlighted < 0) {
+            highlighted = 0;
         } else if (highlighted >= items.size()) {
             highlighted = items.size() - 1;
         }
@@ -220,7 +223,8 @@ public class AppListAdapter extends BaseAdapter {
             view = LayoutInflater.from(context).inflate(R.layout.list_item_app, parent, false);
         }
         final TextView label = view.findViewById(R.id.app_label);
-        label.setTypeface(FontManager.getJersey25(context));
+        android.graphics.Typeface font = FontManager.getJersey25(context);
+        label.setTypeface(font);
         DeviceThemes.Palette palette = DeviceThemeManager.current(context);
         PrefsManager prefs = PrefsManager.getInstance(context);
         // The keyboard-highlighted row is drawn inverted, like the selection bar on old phones.
@@ -237,6 +241,9 @@ public class AppListAdapter extends BaseAdapter {
             TextView minApiText = view.findViewById(R.id.min_api);
             TextView apiSeparator = view.findViewById(R.id.api_separator);
             TextView targetApiText = view.findViewById(R.id.target_api);
+            minApiText.setTypeface(font);
+            apiSeparator.setTypeface(font);
+            targetApiText.setTypeface(font);
             apiRow.setVisibility(View.VISIBLE);
             minApiText.setText(String.valueOf(app.getMinSdkVersion()));
             targetApiText.setText(String.valueOf(app.getTargetSdkVersion()));
@@ -249,6 +256,7 @@ public class AppListAdapter extends BaseAdapter {
             apiRow.setVisibility(View.GONE);
         }
         TextView appSize = view.findViewById(R.id.app_size);
+        appSize.setTypeface(font);
         if (!app.isGhost() && prefs.hasAppSizeVisible()) {
             long sizeBytes = appsProvider.getAppSizeBytes(app);
             appSize.setVisibility(View.VISIBLE);

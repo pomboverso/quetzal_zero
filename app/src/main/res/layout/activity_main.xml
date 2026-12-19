@@ -32,14 +32,6 @@
                 android:textSize="@dimen/small" />
 
             <TextView
-                android:id="@+id/status_day"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:paddingRight="@dimen/space_between_elements"
-                android:singleLine="true"
-                android:textSize="@dimen/small" />
-
-            <TextView
                 android:id="@+id/status_battery"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -83,6 +75,13 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/status_day"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:singleLine="true"
+                android:textSize="@dimen/text" />
 
         </LinearLayout>
 
@@ -202,6 +201,32 @@
                 android:fadingEdge="none"
                 android:overScrollMode="never"
                 android:scrollbars="none" />
+        </LinearLayout>
+
+        <!-- Dial view: the number typed on the numpad. -->
+        <LinearLayout
+            android:id="@+id/dial_view"
+            style="@style/VerticalList"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:padding="@dimen/space_between_elements"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/dial_title"
+                style="@style/Text_Center"
+                android:text="@string/header_dial" />
+
+            <View style="@style/SeparatorListVertical" />
+
+            <TextView
+                android:id="@+id/dial_input"
+                style="@style/H2"
+                android:ellipsize="start"
+                android:gravity="center"
+                android:padding="@dimen/space_between_elements"
+                android:singleLine="true" />
         </LinearLayout>
 
         <!-- Rename view: title + bordered input, typed with the keypad. -->

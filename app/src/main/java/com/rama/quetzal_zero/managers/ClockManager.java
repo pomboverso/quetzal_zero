@@ -32,7 +32,7 @@ public class ClockManager {
         this.dateView = dateView;
     }
 
-    /** Optional view for the weekday alone (corner of the LCD), e.g. "FRIDAY". */
+    /** Optional view for the weekday alone (under the date on the home view), e.g. "FRIDAY". */
     public void setWeekdayView(TextView weekdayView) {
         this.weekdayView = weekdayView;
     }
