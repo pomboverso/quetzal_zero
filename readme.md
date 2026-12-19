@@ -2,20 +2,18 @@
 
 **Keypad-driven launcher.**
 
-| Home | Settings | About |
-| - | - | - |
-| ![Home](./fastlane/metadata/android/en-US/images/phoneScreenshots/1.png) | ![Settings](./fastlane/metadata/android/en-US/images/phoneScreenshots/2.png) | ![About](./fastlane/metadata/android/en-US/images/phoneScreenshots/3.png) |
+| Home | Tui | Txori | Mako | About |
+| - | - | - | - | - |
+| ![Home](./fastlane/metadata/android/en-US/images/phoneScreenshots/1.png) | ![Tui](./fastlane/metadata/android/en-US/images/phoneScreenshots/2.png) | ![Txori](./fastlane/metadata/android/en-US/images/phoneScreenshots/3.png) | ![Mako](./fastlane/metadata/android/en-US/images/phoneScreenshots/4.png) | ![About](./fastlane/metadata/android/en-US/images/phoneScreenshots/5.png) |
 
-A launcher that gets out of the way, inspired by old feature phones: an LCD screen on top, a keypad below. It comes with two small tools built in, and you can ignore them if you only want the launcher.
+A launcher inspired by old feature phones: an LCD screen on top, a keypad below.
 
 ---
 
 ## Apps
 
-Pick one on the home screen with left / right, then press up, down or enter (or the **Open** soft key).
-
 - **Mako**: the launcher. Type on the keypad to filter your apps, rename them, and see their size and API level in the list.
-- **Tui**: a music player. Browse by folder, search by typing, shuffle, and control playback from the status strip at the top.
+- **Tui**: a music player. Search by typing, shuffle, and control playback from the status strip at the top.
 - **Txori**: a stopwatch and a timer. Both keep running in the background with an ongoing notification.
 
 ---
