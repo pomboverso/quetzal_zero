@@ -40,6 +40,8 @@
     <string name="softkey_select">Select</string>
     <string name="option_rename_app">Rename app</string>
     <string name="option_open_app_settings">Open app settings</string>
+    <string name="key_call" translatable="false">CALL</string>
+    <string name="key_end" translatable="false">END</string>
     <string name="key_soft_placeholder" translatable="false">--</string>
     <string name="key_delete">⌫</string>
     <string name="key_space">SPACE</string>

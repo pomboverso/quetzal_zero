@@ -10,8 +10,6 @@ import android.text.style.RelativeSizeSpan;
 import android.util.AttributeSet;
 import android.view.Gravity;
 import android.view.View;
-import android.widget.FrameLayout;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -82,6 +80,9 @@ public class Keyboard extends LinearLayout {
         void onPlayPause();
     }
 
+    private static final int CALL_COLOR = 0xFF2ECC40;
+    private static final int END_COLOR = 0xFFE5342C;
+    private TextView callKey, endKey;
     private final List<TextView> squareKeys = new ArrayList<>();
     private final List<TextView> roundKeys = new ArrayList<>();
     private List<TextView> currentKeys = squareKeys;
@@ -240,7 +241,7 @@ public class Keyboard extends LinearLayout {
                 key(getContext().getString(R.string.key_soft_placeholder), 0, () -> {
                     if (listener != null) listener.onOptionA();
                 }),
-                iconKey(R.drawable.px_call, 30, () -> {
+                callKey = key(getContext().getString(R.string.key_call), 0, () -> {
                     if (listener != null) listener.onCall();
                 })));
         numPad = pad(1f, 0);
@@ -253,7 +254,7 @@ public class Keyboard extends LinearLayout {
                 key(getContext().getString(R.string.key_soft_placeholder), 0, () -> {
                     if (listener != null) listener.onOptionB();
                 }),
-                iconKey(R.drawable.px_hangup, 36, () -> {
+                endKey = key(getContext().getString(R.string.key_end), 0, () -> {
                     if (listener != null) listener.onEndCall();
                 })));
         layout.addView(top);
@@ -373,30 +374,6 @@ public class Keyboard extends LinearLayout {
      * A key showing a (coloured) pixel icon instead of a label. The icon is a separate view centred
      * over the key, so it is exactly in the middle whatever its shape. {@code widthDp}: icon width.
      */
-    private View iconKey(int drawableRes, int widthDp, Runnable action) {
-        float weight = 1f;
-        TextView key = key(null, 0, action);
-        key.setLayoutParams(new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
-
-        Drawable icon = getResources().getDrawable(drawableRes).mutate();
-        int w = dp(widthDp);
-        float ratio = icon.getIntrinsicWidth() > 0 ? icon.getIntrinsicHeight() / (float) icon.getIntrinsicWidth() : 1f;
-        ImageView image = new ImageView(getContext());
-        image.setImageDrawable(icon);
-        image.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        image.setClickable(false);
-        FrameLayout.LayoutParams imageLp = new FrameLayout.LayoutParams(w, Math.round(w * ratio), Gravity.CENTER);
-        image.setLayoutParams(imageLp);
-
-        FrameLayout frame = new FrameLayout(getContext());
-        LayoutParams frameLp = new LayoutParams(0, LayoutParams.WRAP_CONTENT, weight);
-        frameLp.rightMargin = gap;
-        frame.setLayoutParams(frameLp);
-        frame.addView(key);
-        frame.addView(image);
-        return frame;
-    }
-
     private TextView key(String label, float weight, Runnable action) {
         TextView key = new TextView(getContext());
         boolean round = currentKeys == roundKeys;
@@ -428,6 +405,9 @@ public class Keyboard extends LinearLayout {
             key.setTextColor(p.keyText);
             key.setBackground(keyBackground(p, dp(10)));
         }
+        // CALL and END keep their own colors on every theme.
+        if (callKey != null) callKey.setTextColor(CALL_COLOR);
+        if (endKey != null) endKey.setTextColor(END_COLOR);
         qwertyPad.applyPalette(p, pressedColor(p));
         roller.applyPalette(p, pressedColor(p));
         numPad.applyPalette(p, pressedColor(p));
