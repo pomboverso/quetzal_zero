@@ -4,12 +4,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class DeviceThemes {
-    public static final String DEFAULT_ID = "green_lcd";
+    public static final String DEFAULT_ID = DeviceThemes.RANDOM_LIGHT;
 
     public static final class Palette {
         public final String id;
         public final String label;
-        /** Dark theme: near-black screen with light ink. */
+        /**
+         * Dark theme: near-black screen with light ink.
+         */
         public final boolean dark;
         public final int body;
         public final int screen;
@@ -40,7 +42,9 @@ public final class DeviceThemes {
     public static final int KEY_BG = 0xFF1e1e25;
     public static final int DEVICE_BG = 0xFF161620;
 
-    /** Theme ids that pick one of the light / dark palettes at random. */
+    /**
+     * Theme ids that pick one of the light / dark palettes at random.
+     */
     public static final String RANDOM_LIGHT = "random_light";
     public static final String RANDOM_DARK = "random_dark";
 
@@ -78,13 +82,17 @@ public final class DeviceThemes {
         return RANDOM_LIGHT.equals(id) || RANDOM_DARK.equals(id);
     }
 
-    /** Picks a new palette for a random theme id (different from the current one). No-op for other ids. */
+    /**
+     * Picks a new palette for a random theme id (different from the current one). No-op for other ids.
+     */
     public static void reroll(String id) {
         if (RANDOM_LIGHT.equals(id)) rolledLight = pick(false, rolledLight);
         else if (RANDOM_DARK.equals(id)) rolledDark = pick(true, rolledDark);
     }
 
-    /** The real palettes (not the random options). */
+    /**
+     * The real palettes (not the random options).
+     */
     public static List<Palette> all() {
         List<Palette> list = new ArrayList<>();
         for (Palette p : ALL) list.add(p);

@@ -161,7 +161,7 @@ public class PrefsManager {
     }
 
     public boolean isSystemBarHidden() {
-        return getBoolean(KEY_HIDE_SYSTEM_BAR, false);
+        return getBoolean(KEY_HIDE_SYSTEM_BAR, true);
     }
 
     public void setSystemBarHidden(boolean value) {
