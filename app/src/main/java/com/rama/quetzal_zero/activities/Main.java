@@ -78,6 +78,7 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
     private View tuiView;
     private View txoriView;
     private TxoriController txori;
+    private Mode lastRolledMode;
     private ListView trackList;
     private TrackListAdapter trackAdapter;
     private TextView tuiQuery;
@@ -124,6 +125,7 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        rollRandomTheme(); // every fresh start of the launcher gets a new random theme
         applyRotationLock();
         setContentView(R.layout.activity_main);
         SystemBars.applyInsets(findViewById(R.id.root));
@@ -248,14 +250,25 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
         if (hasFocus) SystemBars.setHidden(this, PrefsManager.getInstance(this).isSystemBarHidden());
     }
 
+    /** Picks a new palette when the saved theme is one of the random ones. Returns true if it did. */
+    private boolean rollRandomTheme() {
+        String theme = PrefsManager.getInstance(this).getDeviceTheme();
+        if (!DeviceThemes.isRandom(theme)) return false;
+        DeviceThemes.reroll(theme);
+        return true;
+    }
+
+    @Override
+    protected void onRestart() {
+        super.onRestart();
+        // Coming back to the launcher from another app or from recents is a reload too.
+        if (rollRandomTheme()) restyle();
+    }
+
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        String theme = PrefsManager.getInstance(this).getDeviceTheme();
-        if (DeviceThemes.isRandom(theme)) { // coming back home rolls a new random theme
-            DeviceThemes.reroll(theme);
-            restyle();
-        }
+        if (rollRandomTheme()) restyle(); // coming back home rolls a new random theme
         // Home button / coming back from Settings: start from the home view with a clean query.
         renameTarget = null;
         optionsTarget = null;
@@ -622,6 +635,10 @@ public class Main extends BaseActivity implements AppListAdapter.Listener, Keybo
 
     /** One view visible at a time + the soft key labels that go with it. */
     private void updateViews() {
+        if (mode != lastRolledMode) { // switching views also rolls a new random theme
+            lastRolledMode = mode;
+            if (rollRandomTheme()) restyle();
+        }
         homeView.setVisibility(mode == Mode.HOME ? View.VISIBLE : View.GONE);
         appsView.setVisibility(mode == Mode.APPS ? View.VISIBLE : View.GONE);
         optionsView.setVisibility(mode == Mode.OPTIONS ? View.VISIBLE : View.GONE);
